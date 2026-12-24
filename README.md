@@ -16,7 +16,13 @@
 > [!IMPORTANT]
 > **This is a beta.** It has been tested with automated tests and in a simulated Windows, not yet confirmed in a real Teams, Zoom or browser meeting. If the colour or the mute button is wrong for your app, please [open an issue](https://github.com/HarethL/Mayki/issues).
 
-![The badge over light, dark and colourful backgrounds](docs/badge.png)
+![Talking while muted: Mayki alerts you](docs/talking.png)
+
+<sub>Pictures drawn by Mayki on a sample meeting.</sub>
+
+| Mic open | Mic muted |
+|---|---|
+| ![Mic open](docs/open.png) | ![Mic muted](docs/muted.png) |
 
 ## What it does
 
@@ -27,7 +33,7 @@
 - Border size, badge position, colour-blind colours, several screens, and apps to ignore.
 - 12 languages: Arabic, English, French, Spanish, German, Portuguese, Turkish, Russian, Urdu, Hindi, Indonesian and Chinese.
 
-![The options page, dark and light](docs/options.png)
+![The options page, light and dark](docs/options.png)
 
 ## Install
 
