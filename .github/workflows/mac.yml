@@ -3,6 +3,7 @@ on:
   push:
     paths: ["mac/**", ".github/workflows/mac.yml"]
   workflow_dispatch:
+concurrency: { group: mac-${{ github.ref }}, cancel-in-progress: true }
 permissions:
   contents: read
 jobs:

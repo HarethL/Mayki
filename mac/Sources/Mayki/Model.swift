@@ -16,7 +16,7 @@ final class Model: ObservableObject {
     @Published var micDenied = false
     @Published var optionsOpen = false { didSet { render() } }
 
-    var showOptions: () -> Void = {}, stateChanged: (MicState) -> Void = { _ in }
+    var showOptions: () -> Void = {}, showGuide: () -> Void = {}, stateChanged: (MicState) -> Void = { _ in }
     private var demoStep = -1, demoTimer: Timer?, slow: Timer?, keyMonitor: Any?
     private lazy var overlay = Overlay(press: { [weak self] in self?.pressMic() }, options: { [weak self] in self?.showOptions() })
     private lazy var hotkey = HotkeyListener { [weak self] in self?.pressMic() }

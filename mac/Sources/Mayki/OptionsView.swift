@@ -56,7 +56,7 @@ struct OptionsView: View {
                 Section(t[.ignore]) { ForEach(m.knownApps, id: \.self) { id in Toggle(m.name(id), isOn: Binding(get: { m.settings.ignored.contains(id) }, set: { if $0 { m.settings.ignored.insert(id) } else { m.settings.ignored.remove(id) } })) } }
             }
             Section {
-                HStack { Button(t[.demo]) { m.demo() }; Button(t[.report]) { m.saveReport() }; Spacer(); Button(t[.quit]) { NSApp.terminate(nil) } }
+                HStack { Button(t[.guide]) { m.showGuide() }; Button(t[.demo]) { m.demo() }; Button(t[.report]) { m.saveReport() }; Spacer(); Button(t[.quit]) { NSApp.terminate(nil) } }
             } footer: { Text(m.credit).font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity) }
         }
         .formStyle(.grouped).toggleStyle(.switch).tint(Look.accent)

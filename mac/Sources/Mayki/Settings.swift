@@ -20,8 +20,6 @@ struct Settings: Equatable {
 
     var text: Texts { Texts.pick(language) }
 
-    static var firstRun: Bool { UserDefaults.standard.object(forKey: "border") == nil }
-
     static func load() -> Settings {
         let d = UserDefaults.standard; var s = Settings()
         func b(_ k: String, _ v: inout Bool) { if let x = d.object(forKey: k) as? Bool { v = x } }
