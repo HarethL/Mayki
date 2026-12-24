@@ -13,7 +13,7 @@ struct GuideView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) { Image(nsImage: Look.logo(32)).accessibilityHidden(true); Text(t[.guideHello]).font(.system(size: 18, weight: .semibold)); Spacer() }.padding(.bottom, 18)
+            HStack(spacing: 10) { Image(nsImage: Look.logo(32)).accessibilityHidden(true); Text(t[.guide]).font(.system(size: 18, weight: .semibold)); Spacer() }.padding(.bottom, 18)
             Group {
                 switch step {
                 case 0: colors
@@ -38,7 +38,7 @@ struct GuideView: View {
             }.controlSize(.large).padding(.top, 14)
         }
         .padding(.horizontal, 26).padding(.top, 34).padding(.bottom, 22)
-        .frame(width: 500, height: 470)
+        .frame(width: 500, height: 500)
         .tint(Look.accent)
         .background { Blur(material: .hudWindow).ignoresSafeArea() }
         .background { Button("", action: close).keyboardShortcut(.cancelAction).hidden() }
@@ -48,12 +48,13 @@ struct GuideView: View {
     }
 
     var colors: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(t[.guideColors]).font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            ForEach([MicState.open, .muted, .unknown], id: \.rawValue) { s in
-                HStack(spacing: 14) { Image(nsImage: Look.chip(s, m.settings.colors, 52)).accessibilityHidden(true); Text(Look.text(s, t)).font(.title3) }
-            }
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        page(t[.guideHello], [t[.guideColors]]) {
+            HStack(alignment: .top, spacing: 8) {
+                ForEach([MicState.open, .muted, .unknown], id: \.rawValue) { s in
+                    VStack(spacing: 10) { Image(nsImage: Look.chip(s, m.settings.colors, 60)).accessibilityHidden(true); Text(Look.text(s, t)).multilineTextAlignment(.center) }.frame(maxWidth: .infinity)
+                }
+            }.padding(.vertical, 10)
+        }
     }
 
     func sample(_ s: MicState, _ text: String, _ scale: CGFloat) -> some View {
@@ -63,7 +64,7 @@ struct GuideView: View {
     func page<P: View>(_ title: String, _ lines: [String], @ViewBuilder picture: () -> P) -> some View { page(title, lines, picture: picture, extra: { EmptyView() }) }
     func page<P: View, X: View>(_ title: String, _ lines: [String], @ViewBuilder picture: () -> P, @ViewBuilder extra: () -> X) -> some View {
         VStack(spacing: 12) {
-            picture().frame(maxWidth: .infinity).minimumScaleFactor(0.7)
+            picture().frame(maxWidth: .infinity, minHeight: 96).padding(10).background(RoundedRectangle(cornerRadius: 18).fill(.primary.opacity(0.06)))
             VStack(alignment: .leading, spacing: 8) {
                 Text(title).font(.title3.weight(.semibold))
                 ForEach(lines, id: \.self) { Text($0).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }

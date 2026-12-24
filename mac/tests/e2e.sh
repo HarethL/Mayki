@@ -36,8 +36,8 @@ echo "default mic mute switch: $(muted)"
 
 defaults delete $id 2>/dev/null; start
 pgrep -x Mayki >/dev/null && ok "starts" || no "starts"
-sleep 1; shot 1-first-run; sleep 12
-osascript -e 'tell application "System Events" to tell process "Mayki" to click (first button of window 1 whose subrole is "AXCloseButton")' >/dev/null 2>&1
+sleep 1; shot 1-first-run; [ "$(defaults read $id welcomed)" = 1 ] && ok "guide noted as shown" || no "guide not noted"
+quit; start; windows=$(osascript -e 'tell application "System Events" to count windows of process "Mayki"'); [ "$windows" = 0 ] && ok "guide opens only once" || no "windows at second start: $windows"
 
 echo "--- without any permission"
 open --stdout "$out/fakecall.log" --stderr "$out/fakecall.err" "$out/FakeCall.app"; sleep 2; cat "$out/fakecall.log"
@@ -56,6 +56,9 @@ keys; want "muted test.fakecall" "presses the app's own button"; tail -1 "$out/f
 pkill -x FakeCall; want idle "the call ends"
 defaults write $id language ar; quit; start --options; sleep 1; shot 5-options-ar; quit
 defaults write $id language en; start --options; sleep 1; shot 6-options-en
-quit; start --report; sleep 1; quit
+quit
+for n in 1 2 3 4; do start --guide $n; sleep 1; shot 7-guide-$n; quit >/dev/null; done
+defaults write $id language ar; start --guide 3; sleep 1; shot 8-guide-ar; quit >/dev/null
+start --report; sleep 1; quit
 
 [ $bad = 0 ] && echo "ALL PASSED" || { echo "$bad FAILED"; exit 1; }
