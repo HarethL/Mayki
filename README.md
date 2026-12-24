@@ -15,8 +15,8 @@ And when you give a great speech to nobody, it tells you that you are muted.
 
 | | Status | Download |
 |---|---|---|
-| **Windows 10 and 11** | Beta | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases) |
-| **Mac, macOS 14 or later** | Beta | [`Mayki-mac.zip`](https://github.com/HarethL/Mayki/releases) |
+| **Windows 10 and 11** | Beta | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/MaykiSetup.exe) |
+| **Mac, macOS 14 or later** | Beta | [`Mayki-mac.zip`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/Mayki-mac.zip) |
 
 > [!IMPORTANT]
 > **This is a beta.** It has been tested with automated tests, in a simulated Windows and on GitHub's test Macs with a stand-in meeting app, not yet confirmed in a real Teams, Zoom or browser meeting. If the colour or the mute button is wrong for your app, please [open an issue](https://github.com/HarethL/Mayki/issues).
@@ -48,14 +48,14 @@ The first time it opens, Mayki shows you around in a few short steps. You can sk
 
 ### Windows
 
-1. Download `MaykiSetup.exe` from [Releases](https://github.com/HarethL/Mayki/releases).
+1. [Download `MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/MaykiSetup.exe).
 2. Run it. It installs for your account only and never asks for administrator rights.
 
 **The installer is not signed yet**, so Windows SmartScreen may warn about an unknown publisher. The SHA-256 of each file is in its release notes. On a computer managed by your company, unsigned programs may be blocked; that is your company's decision, so ask them.
 
 ### Mac
 
-1. Download `Mayki-mac.zip` from [Releases](https://github.com/HarethL/Mayki/releases) and open it. It runs on Apple silicon and Intel.
+1. [Download `Mayki-mac.zip`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/Mayki-mac.zip) and open it. It runs on Apple silicon and Intel.
 2. Keep `Mayki` in the `Applications` folder inside your home folder (make one if it isn't there). That needs no administrator.
 3. Open it. **Mayki is not notarised by Apple yet**, so macOS stops the first opening. Go to System Settings, Privacy & Security, and press **Open Anyway**. macOS may ask for an administrator there. On a work Mac, ask your company first.
 
