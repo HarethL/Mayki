@@ -15,7 +15,7 @@ And when you give a great speech to nobody, it tells you that you are muted.
 
 | | Status | Download |
 |---|---|---|
-| **Windows 10 and 11** | Beta | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases) |
+| **Windows 10 and 11** | Beta | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/MaykiSetup.exe) |
 | **Mac** | In progress | Not yet |
 
 > [!IMPORTANT]
@@ -46,7 +46,7 @@ The first time it opens, Mayki shows you around in four short steps. You can ski
 
 ## Install
 
-1. Download `MaykiSetup.exe` from [Releases](https://github.com/HarethL/Mayki/releases).
+1. [Download `MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/MaykiSetup.exe).
 2. Run it. It installs for your account only and never asks for administrator rights.
 
 **The installer is not signed yet**, so Windows SmartScreen may warn about an unknown publisher. The SHA-256 of each file is in its release notes. On a computer managed by your company, unsigned programs may be blocked; that is your company's decision, so ask them.
