@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><LangVersion>latest</LangVersion></PropertyGroup>
+  <ItemGroup><Compile Include="../src/MuteLabel.cs" /><Compile Include="../src/Apps.cs" /><Compile Include="../src/MuteWords.cs" /><Compile Include="../src/Texts.cs" /><Compile Include="../src/Hotkey.cs" /><Compile Include="../src/Glass.cs" /><Compile Include="../src/VoiceDetector.cs" /></ItemGroup>
+</Project>
