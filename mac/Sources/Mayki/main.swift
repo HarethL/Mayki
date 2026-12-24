@@ -35,9 +35,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 720), styleMask: [.titled, .closable, .fullSizeContentView, .resizable], backing: .buffered, defer: false)
             w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden; w.isMovableByWindowBackground = true; w.isReleasedWhenClosed = false; w.delegate = self
-            w.isOpaque = false; w.backgroundColor = .clear
             let host = NSHostingController(rootView: OptionsView(m: model)); host.sizingOptions = [.minSize]; w.contentViewController = host
-            let h = min(860, (NSScreen.main?.visibleFrame.height ?? 800) - 40); w.setContentSize(NSSize(width: 520, height: h)); w.center(); window = w
+            // Leaves room for the badge at the top, which shows every change.
+            let v = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1200, height: 800), h = min(900, v.height - 90)
+            w.setContentSize(NSSize(width: 520, height: h)); w.setFrameOrigin(NSPoint(x: v.midX - w.frame.width / 2, y: v.minY + (v.height - 80 - w.frame.height) / 2)); window = w
         }
         window!.title = model.settings.text[.options]
         model.optionsOpen = true; NSApp.activate(ignoringOtherApps: true); window!.makeKeyAndOrderFront(nil)
@@ -45,8 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func openGuide(step: Int = 0) {
         if guide == nil {
             let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-            w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden; w.isMovableByWindowBackground = true; w.isReleasedWhenClosed = false; w.isOpaque = false; w.backgroundColor = .clear
-            w.contentViewController = NSHostingController(rootView: GuideView(m: model, close: { [weak self] in self?.guide?.close(); self?.guide = nil }, step: step)); w.center(); guide = w
+            w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden; w.isMovableByWindowBackground = true; w.isReleasedWhenClosed = false
+            let host = NSHostingController(rootView: GuideView(m: model, close: { [weak self] in self?.guide?.close(); self?.guide = nil }, step: step)); host.sizingOptions = []
+            w.contentViewController = host; w.setContentSize(GuideView.size); w.center(); guide = w
         }
         guide!.title = model.settings.text[.guide]; NSApp.activate(ignoringOtherApps: true); guide!.makeKeyAndOrderFront(nil)
     }

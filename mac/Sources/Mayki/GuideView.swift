@@ -8,7 +8,7 @@ struct GuideView: View {
     @ObservedObject var m: Model
     let close: () -> Void
     @State var step = 0
-    static let steps = 5
+    static let steps = 5, size = NSSize(width: 500, height: 500)
     var t: Texts { m.settings.text }
 
     var body: some View {
@@ -18,7 +18,7 @@ struct GuideView: View {
                 switch step {
                 case 0: colors
                 case 1: page(t[.guideMute], [t[.guideMuteText], t[.guideKeysText].replacingOccurrences(of: "{0}", with: "\u{2068}\(m.settings.keys.symbols)\u{2069}")]) { sample(.open, Look.text(.open, t), 1) }
-                case 2: page(t[.guideTalk], [t[.guideTalkText], t[.talkHint]]) { sample(.muted, t[.talking], 1.15) }
+                case 2: page(t[.guideTalk], [t[.guideTalkText], t[.guideTalkMac]]) { sample(.muted, t[.talking], 1.15) }
                 case 3: page(t[.guideFree], [t[.guideFreeText]]) { sample(.unknown, Look.text(.unknown, t), 1) } extra: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(t[.guideAccess]).font(.headline); Text(t[.guideAccessText]).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -38,7 +38,7 @@ struct GuideView: View {
             }.controlSize(.large).padding(.top, 14)
         }
         .padding(.horizontal, 26).padding(.top, 34).padding(.bottom, 22)
-        .frame(width: 500, height: 500)
+        .frame(width: GuideView.size.width, height: GuideView.size.height)
         .tint(Look.accent)
         .background { Blur(material: .hudWindow).ignoresSafeArea() }
         .background { Button("", action: close).keyboardShortcut(.cancelAction).hidden() }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright (c) 2026 Harith Alammash
 # Runs the built app against a stand-in for a meeting app. Only for a throw-away test Mac: it edits the permission list.
-# Needs dist/Mayki.app, a mic (a virtual one will do) and sudo.
+# Needs dist/Mayki.app, Homebrew and sudo. It installs BlackHole, a virtual mic.
 cd "$(dirname "$0")/.."; out=$PWD/dist/test; mkdir -p "$out"; log=$out/mayki.log; id=io.github.harethl.mayki; bad=0
 ok() { echo "ok    $1"; }; no() { echo "FAIL  $1"; bad=$((bad+1)); }
 last() { grep -E '^(idle|muted|unknown|open) ' "$log" | tail -1; }
@@ -16,6 +16,15 @@ cat > "$out/mic.swift" <<'S'
 import CoreAudio
 var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultInputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0), d: AudioObjectID = 0, n: UInt32 = 4
 AudioObjectGetPropertyData(1, &a, 0, nil, &n, &d)
+if CommandLine.arguments[1] == "use" {      // makes a device the default mic
+    var l = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0), z: UInt32 = 0
+    AudioObjectGetPropertyDataSize(1, &l, 0, nil, &z); var ids = [AudioObjectID](repeating: 0, count: Int(z) / 4); AudioObjectGetPropertyData(1, &l, 0, nil, &z, &ids)
+    for i in ids {
+        var u = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceUID, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0), s: Unmanaged<CFString>?, k = UInt32(8)
+        AudioObjectGetPropertyData(i, &u, 0, nil, &k, &s); var x = i
+        if (s?.takeRetainedValue() as String?) == CommandLine.arguments[2] { print("set", AudioObjectSetPropertyData(1, &a, 0, nil, 4, &x)) }
+    }
+}
 var m = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: kAudioObjectPropertyScopeInput, mElement: 0), v: UInt32 = 9
 print(AudioObjectGetPropertyData(d, &m, 0, nil, &n, &v) == 0 ? "\(v)" : "none")
 S
@@ -54,6 +63,15 @@ defaults write $id readButtons -bool true; start
 want "open test.fakecall" "reads the mute button"; shot 4-open
 keys; want "muted test.fakecall" "presses the app's own button"; tail -1 "$out/fakecall.log"; [ "$(muted)" = 0 ] && ok "the Mac itself stays unmuted" || no "mac mute is $(muted)"
 pkill -x FakeCall; want idle "the call ends"
+echo "--- talking while muted, with a loopback mic"
+quit; brew install --cask blackhole-2ch >/dev/null 2>&1; sudo killall coreaudiod; sleep 5; "$out/mic" use BlackHole2ch_UID
+allow Microphone $id dist/Mayki.app "$HOME/Library/Application Support/com.apple.TCC/TCC.db" 2
+defaults write $id talkAlert -bool true; open --stdout "$out/fakecall.log" "$out/FakeCall.app"; sleep 2; start; want "open test.fakecall" "in a call"
+say -a "BlackHole 2ch" "This is a sentence that somebody says for a few seconds." ; last | grep -q talking=true && no "alert while the mic is open" || ok "no alert while the mic is open"
+keys; want "muted test.fakecall" "muted in the app"; sleep 3; last | grep -q talking=true && no "alert in silence" || ok "no alert in silence"
+say -a "BlackHole 2ch" "This is a sentence that somebody says for quite a few seconds, long enough to warn them that nobody can hear it." & 
+want "muted test.fakecall talking=true" "alert while talking muted"; shot 9-talking; wait; want "muted test.fakecall talking=false" "alert ends"
+pkill -x FakeCall; want idle "the call ends"; defaults write $id talkAlert -bool false
 defaults write $id language ar; quit; start --options; sleep 1; shot 5-options-ar; quit
 defaults write $id language en; start --options; sleep 1; shot 6-options-en
 quit

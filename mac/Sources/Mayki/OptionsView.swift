@@ -12,7 +12,7 @@ struct OptionsView: View {
         Form {
             Section {
                 Toggle(t[.border], isOn: $m.settings.border)
-                LabeledContent(t[.thickness]) { HStack { Slider(value: $m.settings.thickness, in: Settings.thicknessRange, step: 1).labelsHidden().frame(width: 180); Text("\(Int(m.settings.thickness))").monospacedDigit().frame(width: 24) } }.disabled(!m.settings.border)
+                LabeledContent(t[.thickness]) { HStack { Slider(value: Binding(get: { m.settings.thickness }, set: { m.settings.thickness = $0.rounded() }), in: Settings.thicknessRange).labelsHidden().frame(width: 180); Text("\(Int(m.settings.thickness))").monospacedDigit().frame(width: 24) } }.disabled(!m.settings.border)
             }
             Section {
                 Toggle(t[.badge], isOn: $m.settings.badge)
