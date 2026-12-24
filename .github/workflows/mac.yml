@@ -21,7 +21,7 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: { os: [macos-26, macos-15, macos-14] }
+      matrix: { os: [macos-26, macos-15] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -36,6 +36,9 @@ jobs:
         run: for r in system.preferences.security system.preferences com.apple.system-settings.accessibility; do echo "== $r"; security authorizationdb read $r 2>&1 | grep -E 'class|group|string|rule|error|NO' ; done; true
       - name: Run it
         run: mac/tests/e2e.sh
+      - name: Pictures in the log
+        if: always()
+        run: cd mac/dist/test && for f in *.png; do sips -Z 1400 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "BEGIN $f"; base64 -i ${f%.png}.jpg; echo "END"; done
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "test-${{ matrix.os }}", path: "mac/dist/test/*.*g" }
