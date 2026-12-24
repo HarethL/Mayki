@@ -2,7 +2,12 @@
 
 <div align="center">
 
-**See on your screen whether your mic is open or muted, in any meeting app.**
+**We've all been that person with the open mic.**<br>
+**And we've all heard: "Could you mute, please?"**<br>
+**Mayki tells you before they do.**
+
+It puts your mic on your screen: green is open, red is muted, in any meeting app.<br>
+And when you give a great speech to nobody, it tells you that you are muted.
 
 [Download](https://github.com/HarethL/Mayki/releases) · [العربية](README.ar.md) · [Report a problem](https://github.com/HarethL/Mayki/issues)
 
@@ -16,7 +21,13 @@
 > [!IMPORTANT]
 > **This is a beta.** It has been tested with automated tests and in a simulated Windows, not yet confirmed in a real Teams, Zoom or browser meeting. If the colour or the mute button is wrong for your app, please [open an issue](https://github.com/HarethL/Mayki/issues).
 
-![The badge over light, dark and colourful backgrounds](docs/badge.png)
+![Talking while muted: Mayki alerts you](docs/talking.png)
+
+<sub>Pictures drawn by Mayki on a sample meeting.</sub>
+
+| Mic open | Mic muted |
+|---|---|
+| ![Mic open](docs/open.png) | ![Mic muted](docs/muted.png) |
 
 ## What it does
 
@@ -27,7 +38,11 @@
 - Border size, badge position, colour-blind colours, several screens, and apps to ignore.
 - 12 languages: Arabic, English, French, Spanish, German, Portuguese, Turkish, Russian, Urdu, Hindi, Indonesian and Chinese.
 
-![The options page, dark and light](docs/options.png)
+![The options page, light and dark](docs/options.png)
+
+The first time it opens, Mayki shows you around in four short steps. You can skip them, and open them again from the options.
+
+![The first-run guide](docs/guide.png)
 
 ## Install
 
@@ -36,16 +51,20 @@
 
 **The installer is not signed yet**, so Windows SmartScreen may warn about an unknown publisher. The SHA-256 of each file is in its release notes. On a computer managed by your company, unsigned programs may be blocked; that is your company's decision, so ask them.
 
+> [!NOTE]
+> **You install Mayki at your own responsibility.** It is free and comes as is, without any warranty. The developer is not liable for any damage or loss that results from installing or using it. On a work computer, follow your employer's policy first.
+
 Mayki needs .NET Framework 4.8, which comes with current versions of Windows 10 and 11.
 
 ## Privacy
 
-Mayki makes no network connections and sends nothing anywhere.
+**Mayki does not collect any data and does not send any.** It has no accounts, no analytics and no network code at all. The source is here, so anyone can check.
 
-- **Your mic:** Mayki asks Windows which apps are using it. It does not record. For the talking alert it reads only the loudness level that Windows already measures.
+- **Your voice:** never recorded, stored or sent. On Windows, Mayki never opens the mic: for the talking alert it reads only the loudness level that Windows already measures.
 - **Meeting apps:** it reads the labels of buttons in the app that is using the mic, to find the mute button.
-- **Your screen:** for the glass effect, Mayki copies the part of the screen behind the badge, blurs it and draws it. When you open the options page it copies the whole screen once for the same reason. These pictures stay in memory and are never saved or sent.
-- **On disk:** your settings, in `%APPDATA%\Mayki\settings.txt`. "Save diagnostic report" writes a text file to your temp folder, only when you click it. Read it before you share it: it lists app names and the labels of mic buttons.
+- **Your screen:** for the glass effect on Windows, Mayki copies the part of the screen behind the badge, blurs it and draws it. When you open one of its pages it copies the whole screen once for the same reason. These pictures stay in memory and are never saved or sent.
+- **On your computer:** your settings, in `%APPDATA%\Mayki\settings.txt`, and the usual Windows entries for the installed program and for starting with Windows. Uninstalling removes them.
+- **Diagnostic report:** a text file in your temp folder, written only when you click "Save diagnostic report". It lists app names and the labels of mic buttons, which can include the name of someone in the meeting. It goes nowhere unless you share it, so read it first.
 
 ## How it works
 
@@ -64,7 +83,7 @@ In the `windows` folder. You need the .NET 10 SDK, and NSIS for the installer.
 ```
 dotnet run --project tests
 dotnet build src -c Release -f net48
-makensis -DVERSION=0.7.0 -DEXE=../src/bin/Release/net48/Mayki.exe -DOUT=../MaykiSetup.exe installer/mayki.nsi
+makensis -DVERSION=0.8.0 -DEXE=../src/bin/Release/net48/Mayki.exe -DOUT=../MaykiSetup.exe installer/mayki.nsi
 ```
 
 ## Contributing
