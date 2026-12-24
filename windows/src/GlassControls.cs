@@ -237,6 +237,8 @@ namespace Mayki
     sealed class Capsule : Button
     {
         readonly Sheet s; bool over;
+        /// <summary>The button the page expects to be pressed.</summary>
+        public bool Main;
         public Capsule(Sheet s, string text, string spoken, Action click) { this.s = s; Text = text; AccessibleName = spoken; Cursor = Cursors.Hand; Click += (o, e) => click(); }
         public Size Fit() { return Text == "" ? new Size(s.Px(32), s.Px(32)) : new Size(s.Measure(Text, 10000).Width + s.Px(32), s.Px(34)); }
         protected override void OnMouseEnter(EventArgs e) { over = true; base.OnMouseEnter(e); }
@@ -244,13 +246,14 @@ namespace Mayki
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = s.Begin(this, e); var r = new RectangleF(0.5f, 0.5f, Width - 1, Height - 1); var p = s.Colors;
-            Sheet.Fill(g, r, r.Height / 2, over && !p.Plain ? Color.FromArgb(p.Key.A * 2, p.Key) : p.Key); if (p.Plain) Sheet.Outline(g, r, r.Height / 2, p.Text, 1);
-            if (Text != "") s.Write(g, Text, new Rectangle(0, 0, Width, Height), p.Text, centre: true);
+            Sheet.Fill(g, r, r.Height / 2, Main ? over ? ControlPaint.Light(p.Accent, 0.2f) : p.Accent : over && !p.Plain ? Color.FromArgb(p.Key.A * 2, p.Key) : p.Key); if (p.Plain) Sheet.Outline(g, r, r.Height / 2, p.Text, 1);
+            if (Text != "") s.Write(g, Text, new Rectangle(0, 0, Width, Height), Main ? p.OnAccent : p.Text, centre: true);
             else using (var pen = new Pen(p.Text, 1.5f * s.K) { StartCap = LineCap.Round, EndCap = LineCap.Round })
                 {
                     float c = Width / 2f, a = Width * 0.16f; g.DrawLine(pen, c - a, c - a, c + a, c + a); g.DrawLine(pen, c - a, c + a, c + a, c - a);
                 }
-            s.Focus(g, this, ShowFocusCues, (Height - 3) / 2f);
+            if (Main) { if (Focused && ShowFocusCues) Sheet.Outline(g, new RectangleF(3.5f, 3.5f, Width - 7, Height - 7), (Height - 7) / 2f, p.OnAccent, 1.5f * s.K); }
+            else s.Focus(g, this, ShowFocusCues, (Height - 3) / 2f);
         }
     }
 }

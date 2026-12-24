@@ -26,7 +26,7 @@ namespace Mayki
                 Watcher.Trace = args.Contains("--trace");
                 if (Watcher.Trace) Application.ThreadException += (s, e) => Console.Error.WriteLine(e.Exception);
                 Application.EnableVisualStyles();
-                Application.Run(new TrayApp(args.Contains("--demo"), args.Contains("--options"), quit, show));
+                Application.Run(new TrayApp(args.Contains("--demo"), args.Contains("--options"), args.Contains("--guide"), quit, show));
                 GC.KeepAlive(one);
                 if (Watcher.Trace) Console.Error.WriteLine("loop ended");
             }
@@ -49,8 +49,9 @@ namespace Mayki
         Reading now = new Reading();
         int demoStep = -1;
         OptionsForm options;
+        GuideForm guide; MicState guideState;
 
-        public TrayApp(bool forceDemo, bool openOptions, WaitHandle quit, WaitHandle show)
+        public TrayApp(bool forceDemo, bool openOptions, bool openGuide, WaitHandle quit, WaitHandle show)
         {
             // Posted, because the click arrives inside a window that the next drawing replaces.
             overlay = new Overlay(() => Post(PressMic), () => Post(ShowOptions));
@@ -72,12 +73,9 @@ namespace Mayki
             ThreadPool.RegisterWaitForSingleObject(show, (s, late) => Post(ShowOptions), null, -1, false);
 
             if (openOptions) ShowOptions();
-            if (settings.FirstRun || forceDemo)
-            {
-                Demo();
-                tray.ShowBalloonTip(6000, settings.Text[T.HelloTitle], settings.Text[T.HelloText], ToolTipIcon.Info);
-                settings.Save();
-            }
+            if (forceDemo) Demo();
+            // Once for everyone, also after an update from a version without the guide.
+            if (openGuide || !settings.Welcomed && !openOptions && !forceDemo) ShowGuide();
         }
 
         void Post(Action a) { try { ui.BeginInvoke(a); } catch (InvalidOperationException) { } }
@@ -86,9 +84,9 @@ namespace Mayki
 
         void Render()
         {
-            // While the options are open and no app uses the mic, show a sample so every change is visible at once.
-            bool sample = demoStep < 0 && options != null && now.State == MicState.Idle;
-            var s = demoStep >= 0 ? DemoSteps[demoStep] : sample ? (settings.When == 2 ? MicState.Muted : MicState.Open) : now.State;
+            // While the options or the guide are open and no app uses the mic, show a sample so every change is visible at once.
+            bool taught = demoStep < 0 && guide != null && now.State == MicState.Idle, sample = taught || demoStep < 0 && options != null && now.State == MicState.Idle;
+            var s = demoStep >= 0 ? DemoSteps[demoStep] : taught ? guideState : sample ? (settings.When == 2 ? MicState.Muted : MicState.Open) : now.State;
             var app = demoStep >= 0 || sample ? settings.Text[T.DemoTag] : now.App;
             overlay.Show(s, demoStep >= 0 ? demoStep == DemoTalking && settings.TalkAlert : !sample && now.Talking, demoStep >= 0 || sample || now.CanPress, app, settings);
             var old = tray.Icon;
@@ -109,6 +107,7 @@ namespace Mayki
             menu.Items.Add(new ToolStripMenuItem(Look.TextOf(now.State, t) + (now.App == "" ? "" : " (" + now.App + ")")) { Enabled = false });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Item(t[T.Options], false, ShowOptions));
+            menu.Items.Add(Item(t[T.Guide], false, ShowGuide));
             menu.Items.Add(Item(t[T.Border], o.Border, () => { o.Border = !o.Border; Changed(); ReopenOptions(); }));
             menu.Items.Add(Item(t[T.Badge], o.Badge, () => { o.Badge = !o.Badge; Changed(); ReopenOptions(); }));
             menu.Items.Add(new ToolStripSeparator());
@@ -128,10 +127,23 @@ namespace Mayki
         void ShowOptions(OptionsForm before)
         {
             if (options != null && before == null) { options.Activate(); return; }
-            var page = options = new OptionsForm(settings, () => now.Apps, Changed, Listen, () => Post(ReopenOptions), Demo, () => watcher.RequestReport(x => Post(() => SaveReport(x + "shortcut: " + (settings.Shortcut ? settings.Keys + (Listen(true) ? "" : " (taken by another program)") : "off") + Environment.NewLine))), before);
+            var page = options = new OptionsForm(settings, () => now.Apps, Changed, Listen, () => Post(ReopenOptions), Demo, () => watcher.RequestReport(x => Post(() => SaveReport(x + "shortcut: " + (settings.Shortcut ? settings.Keys + (Listen(true) ? "" : " (taken by another program)") : "off") + Environment.NewLine))), () => Post(ShowGuide), before);
             page.FormClosed += (s, e) => { if (options != page) return; options = null; Listen(true); Render(); };
             options.Show();
             options.Activate();
+            Render();
+        }
+
+        void ShowGuide()
+        {
+            if (guide != null) { guide.Activate(); return; }
+            // It takes the place of the options page, whose picture of the screen it goes on using.
+            var old = options;
+            settings.Welcomed = true; settings.Save();
+            var page = guide = new GuideForm(settings, s => { guideState = s; Render(); }, old);
+            page.FormClosed += (s, e) => { guide = null; Render(); };
+            page.Show(); page.Activate();
+            old?.Close();    // last, so that Windows doesn't hand the keyboard to another program in between
             Render();
         }
 
@@ -149,7 +161,7 @@ namespace Mayki
         void Quit()
         {
             SystemEvents.DisplaySettingsChanged -= OnDisplay;
-            options?.Close(); hotkey.Set(null); hotkey.DestroyHandle(); watcher.Stop(); raise.Stop(); demo.Stop(); overlay.Dispose(); tray.Visible = false; tray.Dispose();
+            options?.Close(); guide?.Close(); hotkey.Set(null); hotkey.DestroyHandle(); watcher.Stop(); raise.Stop(); demo.Stop(); overlay.Dispose(); tray.Visible = false; tray.Dispose();
             ExitThread();
         }
     }

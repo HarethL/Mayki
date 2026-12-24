@@ -8,7 +8,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>Mayki</AssemblyName>
     <RootNamespace>Mayki</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <Product>Mayki</Product>
     <Company>Harith Alammash</Company>
     <Authors>Harith Alammash</Authors>

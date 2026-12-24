@@ -9,7 +9,7 @@ namespace Mayki
 {
     sealed class Settings
     {
-        public bool Border = true, Badge = true, AllScreens = true, HideFromShare = true, TalkAlert = true, Buttons = true, Shortcut = true, FirstRun = true;
+        public bool Border = true, Badge = true, AllScreens = true, HideFromShare = true, TalkAlert = true, Buttons = true, Shortcut = true, Welcomed = false;
         public Hotkey Keys = Hotkey.Default;
         public int Colors = 0;            // 0 open green, 1 open red, 2 colour-blind
         public int When = 0;              // 0 always, 1 only open, 2 only muted
@@ -35,7 +35,7 @@ namespace Mayki
                 var d = File.ReadAllLines(FilePath).Select(l => l.Split(new[] { '=' }, 2)).Where(p => p.Length == 2).GroupBy(p => p[0]).ToDictionary(g => g.Key, g => g.Last()[1]);
                 bool B(string k, bool def) { return d.TryGetValue(k, out var v) && bool.TryParse(v, out var b) ? b : def; }
                 s.Border = B("border", true); s.Badge = B("badge", true); s.AllScreens = B("allScreens", true);
-                s.HideFromShare = B("hideFromShare", true); s.TalkAlert = B("talkAlert", true); s.Buttons = B("buttons", true); s.Shortcut = B("shortcut", true); s.FirstRun = false;
+                s.HideFromShare = B("hideFromShare", true); s.TalkAlert = B("talkAlert", true); s.Buttons = B("buttons", true); s.Shortcut = B("shortcut", true); s.Welcomed = B("welcomed", false);
                 if (d.TryGetValue("keys", out var keys)) s.Keys = Hotkey.Parse(keys);
                 int N(string k, int def, int min, int max) { return d.TryGetValue(k, out var v) && int.TryParse(v, out var n) && n >= min && n <= max ? n : def; }
                 s.Colors = N("colors", 0, 0, 2); s.When = N("when", 0, 0, 2); s.Thickness = N("thickness", 5, MinThickness, MaxThickness);
@@ -54,7 +54,7 @@ namespace Mayki
             {
                 Directory.CreateDirectory(Dir);
                 File.WriteAllLines(FilePath, new[] { "border=" + Border, "badge=" + Badge, "allScreens=" + AllScreens, "hideFromShare=" + HideFromShare,
-                    "talkAlert=" + TalkAlert, "buttons=" + Buttons, "shortcut=" + Shortcut, "keys=" + Keys, "colors=" + Colors, "when=" + When, "thickness=" + Thickness, "language=" + Language, "position=" + Position, "ignored=" + string.Join("|", Ignored) });
+                    "talkAlert=" + TalkAlert, "buttons=" + Buttons, "shortcut=" + Shortcut, "keys=" + Keys, "colors=" + Colors, "when=" + When, "thickness=" + Thickness, "language=" + Language, "welcomed=" + Welcomed, "position=" + Position, "ignored=" + string.Join("|", Ignored) });
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
