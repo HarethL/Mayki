@@ -1,0 +1,72 @@
+// Copyright (c) 2026 Harith Alammash
+import AppKit
+import MaykiCore
+import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
+    let model = Model(), args = CommandLine.arguments
+    var item: NSStatusItem!, window: NSWindow?
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        let first = Settings.firstRun
+        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let menu = NSMenu(); menu.delegate = self; item.menu = menu
+        model.showOptions = { [weak self] in DispatchQueue.main.async { self?.openOptions() } }
+        model.stateChanged = { [weak self] s in
+            guard let self else { return }
+            self.item.button?.image = Look.tray(s, self.model.settings.colors); self.item.button?.toolTip = Look.text(s, self.model.settings.text)
+            self.item.button?.setAccessibilityLabel(Look.text(s, self.model.settings.text))
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.model.render() }
+        model.start()
+        if first { model.settings.save(); model.demo(); openOptions() }     // a person who just installed it sees at once what it does
+        if args.contains("--options") { openOptions() }
+        if args.contains("--demo") { model.demo() }
+        if args.contains("--report") { model.watcher.report { print($0); fflush(stdout) } }
+    }
+
+    /// Opening Mayki again brings up its options.
+    func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows: Bool) -> Bool { openOptions(); return false }
+    func applicationWillTerminate(_ n: Notification) { model.stop() }
+
+    func openOptions() {
+        if window == nil {
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 720), styleMask: [.titled, .closable, .fullSizeContentView, .resizable], backing: .buffered, defer: false)
+            w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden; w.isMovableByWindowBackground = true; w.isReleasedWhenClosed = false; w.delegate = self
+            w.isOpaque = false; w.backgroundColor = .clear
+            let host = NSHostingController(rootView: OptionsView(m: model)); host.sizingOptions = [.minSize]; w.contentViewController = host
+            let h = min(860, (NSScreen.main?.visibleFrame.height ?? 800) - 40); w.setContentSize(NSSize(width: 520, height: h)); w.center(); window = w
+        }
+        window!.title = model.settings.text[.options]
+        model.optionsOpen = true; NSApp.activate(ignoringOtherApps: true); window!.makeKeyAndOrderFront(nil)
+    }
+    func windowWillClose(_ n: Notification) { model.endRecording(); model.optionsOpen = false; window = nil }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let t = model.settings.text, r = model.now
+        menu.userInterfaceLayoutDirection = t.rtl ? .rightToLeft : .leftToRight
+        menu.addItem(withTitle: Look.text(r.state, t) + (r.name.isEmpty ? "" : " (\(r.name))"), action: nil, keyEquivalent: "")
+        if r.canPress { add(menu, t[r.state == .muted ? .doUnmute : .doMute], #selector(press)) }
+        menu.addItem(.separator())
+        add(menu, t[.options], #selector(options))
+        add(menu, t[.border], #selector(border), model.settings.border); add(menu, t[.badge], #selector(badge), model.settings.badge)
+        menu.addItem(.separator())
+        add(menu, t[.quit], #selector(quit))
+    }
+    func add(_ m: NSMenu, _ title: String, _ a: Selector, _ on: Bool = false) { let i = m.addItem(withTitle: title, action: a, keyEquivalent: ""); i.target = self; i.state = on ? .on : .off }
+    @objc func press() { model.pressMic() }
+    @objc func options() { openOptions() }
+    @objc func border() { model.settings.border.toggle() }
+    @objc func badge() { model.settings.badge.toggle() }
+    @objc func quit() { NSApp.terminate(nil) }
+}
+
+Watcher.trace = CommandLine.arguments.contains("--trace")
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.accessory)     // a menu bar program: no Dock icon
+// Quitting from a terminal or at log-out also gives the mic back.
+let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main); signal(SIGTERM, SIG_IGN); term.setEventHandler { NSApp.terminate(nil) }; term.resume()
+app.run()

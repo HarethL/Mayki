@@ -1,0 +1,41 @@
+name: Mac
+on:
+  push:
+    paths: ["mac/**", ".github/workflows/mac.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Logic checks
+        run: cd mac && swift run Checks
+      - name: Build
+        run: mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Mayki-mac, path: "mac/dist/Mayki-mac.zip*", if-no-files-found: error }
+  run:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-15, macos-14] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: Mayki-mac, path: mac/dist }
+      - name: Unpack
+        run: cd mac/dist && shasum -c Mayki-mac.zip.sha256 && ditto -x -k Mayki-mac.zip . && codesign --verify --strict Mayki.app && sw_vers
+      - name: Virtual mic
+        run: brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; system_profiler SPAudioDataType
+      - name: Who may change the Accessibility list
+        run: for r in system.preferences.security system.preferences com.apple.system-settings.accessibility; do echo "== $r"; security authorizationdb read $r 2>&1 | grep -E 'class|group|string|rule|error|NO' ; done; true
+      - name: Run it
+        run: mac/tests/e2e.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "test-${{ matrix.os }}", path: "mac/dist/test/*.*g" }
