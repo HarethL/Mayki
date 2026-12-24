@@ -3,14 +3,14 @@ on:
   push:
     paths: ["mac/**", ".github/workflows/mac.yml"]
   workflow_dispatch:
+permissions:
+  contents: read
 concurrency:
   group: mac-${{ github.ref }}
   cancel-in-progress: true
-permissions:
-  contents: read
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-26-intel      # the Apple silicon machines often have a long queue; the app is built for both
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -20,11 +20,13 @@ jobs:
         run: mac/build.sh
       - uses: actions/upload-artifact@v4
         with: { name: Mayki-mac, path: "mac/dist/Mayki-mac.zip*", if-no-files-found: error }
+      - name: File in the log
+        run: cd mac/dist && echo "BEGIN Mayki-mac.zip" && base64 -i Mayki-mac.zip -b 20000 && echo "END"
   run:
     needs: build
     strategy:
       fail-fast: false
-      matrix: { os: [macos-26, macos-15] }
+      matrix: { os: [macos-26-intel, macos-15-intel, macos-26] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -32,16 +34,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: Mayki-mac, path: mac/dist }
       - name: Unpack
-        run: cd mac/dist && shasum -c Mayki-mac.zip.sha256 && ditto -x -k Mayki-mac.zip . && codesign --verify --strict Mayki.app && sw_vers
-      - name: Virtual mic
-        run: brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; system_profiler SPAudioDataType
+        run: cd mac/dist && shasum -c Mayki-mac.zip.sha256 && ditto -x -k Mayki-mac.zip . && codesign --verify --strict Mayki.app && sw_vers && uname -m
       - name: Who may change the Accessibility list and allow an unsigned app
-        run: for r in system.preferences.security system.preferences com.apple.security.assessment.update; do echo "== $r"; security authorizationdb read $r 2>&1 | grep -E 'class|group|string|rule|error|NO' ; done; true
+        run: for r in system.preferences.security com.apple.security.assessment.update; do echo "== $r"; security authorizationdb read $r 2>&1 | grep -E 'class|group|string|rule|error|NO' ; done; true
       - name: Run it
         run: mac/tests/e2e.sh
       - name: Pictures in the log
         if: always()
-        run: cd mac/dist/test && for f in *.png; do sips -Z 1400 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "BEGIN $f"; base64 -i ${f%.png}.jpg; echo "END"; done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "test-${{ matrix.os }}", path: "mac/dist/test/*.*g" }
+        run: cd mac/dist/test && for f in *.png; do sips -Z 1400 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "BEGIN $f"; base64 -i ${f%.png}.jpg -b 20000; echo "END"; done
