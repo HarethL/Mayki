@@ -2,7 +2,12 @@
 
 <div align="center">
 
-**See on your screen whether your mic is open or muted, in any meeting app.**
+**We've all been that person with the open mic.**<br>
+**And we've all heard: "Could you mute, please?"**<br>
+**Mayki tells you before they do.**
+
+It puts your mic on your screen: green is open, red is muted, in any meeting app.<br>
+And when you give a great speech to nobody, it tells you that you are muted.
 
 [Download](https://github.com/HarethL/Mayki/releases) · [العربية](README.ar.md) · [Report a problem](https://github.com/HarethL/Mayki/issues)
 
