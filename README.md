@@ -1,10 +1,20 @@
 ![Mayki](assets/readme-header.png)
 
-**Mayki shows whether your mic is open or muted, on your screen, in any meeting app.** Windows 10 and 11. Free and open source.
+<div align="center">
 
-[العربية](README.ar.md) · [Download](../../releases)
+**See on your screen whether your mic is open or muted, in any meeting app.**
 
-> **This is a beta.** It has been tested with automated tests and in a simulated Windows, not yet confirmed in a real Teams, Zoom or browser meeting. If the colour or the mute button is wrong for your app, please [open an issue](../../issues).
+[Download](https://github.com/HarethL/Mayki/releases) · [العربية](README.ar.md) · [Report a problem](https://github.com/HarethL/Mayki/issues)
+
+</div>
+
+| | Status | Download |
+|---|---|---|
+| **Windows 10 and 11** | Beta | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases) |
+| **Mac** | In progress | Not yet |
+
+> [!IMPORTANT]
+> **This is a beta.** It has been tested with automated tests and in a simulated Windows, not yet confirmed in a real Teams, Zoom or browser meeting. If the colour or the mute button is wrong for your app, please [open an issue](https://github.com/HarethL/Mayki/issues).
 
 ![The badge over light, dark and colourful backgrounds](docs/badge.png)
 
@@ -21,7 +31,7 @@
 
 ## Install
 
-1. Download `MaykiSetup.exe` from [Releases](../../releases).
+1. Download `MaykiSetup.exe` from [Releases](https://github.com/HarethL/Mayki/releases).
 2. Run it. It installs for your account only and never asks for administrator rights.
 
 **The installer is not signed yet**, so Windows SmartScreen may warn about an unknown publisher. The SHA-256 of each file is in its release notes. On a computer managed by your company, unsigned programs may be blocked; that is your company's decision, so ask them.
@@ -60,8 +70,6 @@ makensis -DVERSION=0.7.0 -DEXE=../src/bin/Release/net48/Mayki.exe -DOUT=../Mayki
 ## Contributing
 
 Reports from real meetings help most: which app, its language, and whether the colour and the button were right. The translations have not been checked by native speakers, so corrections are welcome. Interface texts are in [`windows/src/Texts.cs`](windows/src/Texts.cs) and mute labels in [`windows/src/MuteWords.cs`](windows/src/MuteWords.cs).
-
-A Mac version is in progress. It will live in `mac/`, next to `windows/`.
 
 ## Licence
 
