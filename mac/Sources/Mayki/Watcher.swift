@@ -33,7 +33,9 @@ final class Watcher {
 
     func press(_ seen: MicState) {
         queue.async { [self] in
-            let now = read()
+            var now = read()
+            // One reading can fail while the app or macOS is busy. Look again before giving up; a state that really changed is still not pressed.
+            for _ in 0..<3 where now.state != seen { log("press waits: \(now.state), seen \(seen), permission \(ButtonReader.allowed)"); Thread.sleep(forTimeInterval: 0.1); now = read() }
             switch Decide.press(seen: seen, now: now, appHasButton: readers[now.id]?.found == true) {
             case .nothing: lastPress = "not possible"
             case .unmuteMac: lastPress = mac.lift(onlyOurs: false)
@@ -101,7 +103,11 @@ final class Watcher {
     }
 
     private func button(_ id: String) -> MicState? {
-        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { !$0.isTerminated })?.processIdentifier else { readers[id] = nil; return nil }
+        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: id).first(where: { !$0.isTerminated })?.processIdentifier else {
+            // macOS now and then forgets a running app for a moment. Keep its reader while the process lives.
+            if let r = readers[id], kill(r.pid, 0) == 0 { return r.read() }
+            readers[id] = nil; return nil
+        }
         if readers[id]?.pid != pid { readers[id] = ButtonReader(id: id, pid: pid) }
         return readers[id]!.read()
     }

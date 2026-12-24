@@ -61,7 +61,8 @@ echo "--- with the Accessibility permission"
 allow Accessibility $id dist/Mayki.app "/Library/Application Support/com.apple.TCC/TCC.db" 4
 defaults write $id readButtons -bool true; start
 want "open test.fakecall" "reads the mute button"; shot 4-open
-keys; want "muted test.fakecall" "presses the app's own button"; tail -1 "$out/fakecall.log"; [ "$(muted)" = 0 ] && ok "the Mac itself stays unmuted" || no "mac mute is $(muted)"
+keys; want "muted test.fakecall" "presses the app's own button"; tail -1 "$out/fakecall.log"; for i in 1 2 3 4 5; do keys; want "open test.fakecall" "open again $i"; keys; want "muted test.fakecall" "muted again $i"; done
+[ "$(muted)" = 0 ] && ok "the Mac itself stays unmuted" || no "mac mute is $(muted)"
 pkill -x FakeCall; want idle "the call ends"
 echo "--- talking while muted, with a loopback mic"
 quit; brew install --cask blackhole-2ch >/dev/null 2>&1; sudo killall coreaudiod; sleep 5; "$out/mic" use BlackHole2ch_UID
