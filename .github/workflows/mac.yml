@@ -3,7 +3,9 @@ on:
   push:
     paths: ["mac/**", ".github/workflows/mac.yml"]
   workflow_dispatch:
-concurrency: { group: mac-${{ github.ref }}, cancel-in-progress: true }
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -33,8 +35,8 @@ jobs:
         run: cd mac/dist && shasum -c Mayki-mac.zip.sha256 && ditto -x -k Mayki-mac.zip . && codesign --verify --strict Mayki.app && sw_vers
       - name: Virtual mic
         run: brew install --cask blackhole-2ch && sudo killall coreaudiod; sleep 5; system_profiler SPAudioDataType
-      - name: Who may change the Accessibility list
-        run: for r in system.preferences.security system.preferences com.apple.system-settings.accessibility; do echo "== $r"; security authorizationdb read $r 2>&1 | grep -E 'class|group|string|rule|error|NO' ; done; true
+      - name: Who may change the Accessibility list and allow an unsigned app
+        run: for r in system.preferences.security system.preferences com.apple.security.assessment.update; do echo "== $r"; security authorizationdb read $r 2>&1 | grep -E 'class|group|string|rule|error|NO' ; done; true
       - name: Run it
         run: mac/tests/e2e.sh
       - name: Pictures in the log
