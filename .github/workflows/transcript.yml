@@ -1,5 +1,6 @@
 name: Transcript
 on:
+  workflow_dispatch:
   push:
     branches: [transcript-prototype]
     paths: ["experiments/transcript/**", "!experiments/transcript/compare.py", ".github/workflows/transcript.yml"]
@@ -50,6 +51,7 @@ jobs:
         run: |
           cd dist; for f in test/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "BEGIN $f"; base64 -i ${f%.png}.jpg -b 20000; echo END; done
   bench:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: macos-26
     timeout-minutes: 25
@@ -60,3 +62,13 @@ jobs:
         with: { name: dist, path: experiments/transcript }
       - run: |
           tar xzf dist.tgz; for s in fleurs najdi uae; do python3 bench.py fetch $s 40 || continue; for e in apple nano full; do dist/Bench $e ar-SA $s/*.wav > $e.tsv; grep -m3 ERROR $e.tsv || true; python3 bench.py score $s $e.tsv; done; done
+  deliver:                       # prints the finished build in the log
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist }
+      - run: |
+          tar xzf dist.tgz; sha256sum dist/Mayki-Transcript.zip
+          echo "BEGIN Mayki-Transcript.zip"; base64 -w 20000 dist/Mayki-Transcript.zip; echo END

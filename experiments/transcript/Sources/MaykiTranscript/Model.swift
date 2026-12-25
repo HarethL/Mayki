@@ -89,6 +89,7 @@ struct Line: Identifiable { let id: Int; var text: String; var translated: Strin
         problem = nil; state = .preparing
         work = Task {
             do {
+                while better == .loading { try await Task.sleep(for: .milliseconds(100)) }      // a second or two after the app opens
                 if let file { try await read(file) } else { try await live() }
             } catch is CancellationError {} catch {
                 trace("error \(error)"); problem = explain(error); await engine?.cancel()

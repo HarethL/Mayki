@@ -72,8 +72,7 @@ struct MainView: View {
                     }
                     ForEach(model.lines) { l in
                         VStack(alignment: .leading, spacing: 3) {
-                            EditableLine(text: l.text) { model.correct(l.id, $0) }.id("\(l.id) \(l.text)")
-                                .environment(\.layoutDirection, speechRTL ? .rightToLeft : .leftToRight)
+                            EditableLine(text: l.text, rtl: speechRTL) { model.correct(l.id, $0) }.id("\(l.id) \(l.text)")
                             if model.translate, let t = l.translated { line(t, !speechRTL).foregroundStyle(.secondary) }
                         }
                     }
@@ -166,12 +165,14 @@ struct MainView: View {
 
 /// A line of the text that can be corrected in place.
 struct EditableLine: View {
-    let text: String, done: (String) -> Void
+    let text: String, rtl: Bool, done: (String) -> Void
     @State private var draft = ""
     @FocusState private var typing: Bool
     var body: some View {
         TextField("", text: $draft, axis: .vertical).textFieldStyle(.plain).font(.system(size: 15)).lineSpacing(4).lineLimit(1...)
+            .multilineTextAlignment(rtl ? .trailing : .leading)     // a text field on the Mac does not turn "leading" round by itself
             .frame(maxWidth: .infinity, alignment: .leading).focused($typing)
+            .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
             .onAppear { draft = text }.onSubmit { done(draft) }
             .onChange(of: typing) { if !typing { done(draft) } }
     }

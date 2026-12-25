@@ -43,40 +43,28 @@ grep -q '^final .*\(جملة\|سكوت\)' "$log" && ok "keeps listening after a 
 
 echo "--- translation"
 start --file="$out/ar.aiff" --translate; sleep 8; shot 4-translate-ask
-cat > "$out/press.applescript" <<'A'
-on run {names}
-  set told to ""
-  tell application "System Events"
-    repeat with p in (every process whose background only is false)
-      repeat with w in windows of p
-        try
-          repeat with e in (entire contents of w)
-            try
-              if role of e is "AXButton" then
-                set n to (name of e) as text
-                set told to told & (name of p) & ": " & n & linefeed
-                if names contains ("|" & n & "|") then
-                  click e
-                  return told & "PRESSED " & n
-                end if
-              end if
-            end try
-          end repeat
-        end try
-      end repeat
-    end repeat
-  end tell
-  return told
-end run
-A
-osascript "$out/press.applescript" "|Download|Continue|Translate|"; sleep 3; shot 5-translate-pressed; osascript "$out/press.applescript" "|Done|"
-want '^translated' "translates to English" 90; shot 6-translated; quit
+cat > "$out/tap.swift" <<'T'
+import CoreGraphics
+import Foundation
+let a = CommandLine.arguments, p = CGPoint(x: Double(a[1])!, y: Double(a[2])!)
+for n in 1...Int64(a[3])! { for t in [CGEventType.leftMouseDown, .leftMouseUp] {
+    let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!
+    e.setIntegerValueField(.mouseEventClickState, value: n); e.post(tap: .cghidEventTap); usleep(40000) } }
+T
+swiftc -o "$out/tap" "$out/tap.swift"
+# The sheet belongs to macOS and is not readable from here, so press by place (screen of 1024 x 768).
+"$out/tap" 674 330 1; sleep 2; "$out/tap" 674 386 1; sleep 45; shot 5-translate-pressed; "$out/tap" 698 491 1
+want '^translated' "translates to English" 90; shot 6-translated; quit; defaults write $id translate -bool false
 
 echo "--- the better engine"
 start --better; want '^better ready' "downloads and starts" 240; shot 7-better; quit
-start --file="$out/ar.aiff"; sleep 1; want '^idle' "reads a file with it" 60; quit
+start --file="$out/ar.aiff"; sleep 1; want '^idle' "reads a file with it" 60
+"$out/tap" 712 164 2; sleep 0.5; osascript -e 'tell application "System Events" to keystroke "Zubayr"' -e 'tell application "System Events" to key code 36'; sleep 1; shot 7-corrected
+grep -q '^learned .* > Zubayr' "$log" && ok "learns from a correction" || no "learns from a correction"; quit
+start --file="$out/ar.aiff"; want '^final .*Zubayr' "and uses it the next time" 60; quit; defaults delete $id memory
 start --listen --stop-after 26; want '^better ready' "starts again from the disk" 20; sleep 2
 say -v "$voice" -a "BlackHole 2ch" "$text"; sleep 3; say -v "$voice" -a "BlackHole 2ch" "هذه جملة ثانية بعد سكوت قصير."
+lsof -nP -a -i -p "$(pgrep -x MaykiTranscript)" | tail -n +2 > "$out/net.txt"; [ -s "$out/net.txt" ] && no "opens a connection" || ok "no connection with it either"
 want '^idle' "stops" 40; shot 8-better-live; [ "$(grep -c '^sentence' "$log")" -ge 2 ] && ok "cuts at the pause" || no "cuts at the pause"
 grep -q '^final .*\(المشروع\|الاجتماع\)' "$log" && ok "live text from it" || no "live text from it"
 grep -q '^final .*\(جملة\|سكوت\)' "$log" && ok "and after the pause" || no "and after the pause"; quit
