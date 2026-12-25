@@ -35,11 +35,19 @@ jobs:
       - if: always()
         run: |
           cd dist; for f in test/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "BEGIN $f"; base64 -i ${f%.png}.jpg -b 20000; echo END; done
-      - if: always()
-        run: |
-          for s in fleurs sada uae; do python3 bench.py fetch $s 40 || continue; dist/Bench ar-SA $s/*.wav > a.tsv; grep -m3 ERROR a.tsv; python3 bench.py score $s a.tsv; done
+  bench:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults: { run: { working-directory: experiments/transcript } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: experiments/transcript }
+      - run: |
+          tar xzf dist.tgz; for s in fleurs najdi najdi2 saudi uae; do python3 bench.py fetch $s 40 || continue; dist/Bench ar-SA $s/*.wav > a.tsv; grep -m3 ERROR a.tsv; python3 bench.py score $s a.tsv; done
   whisper:                       # the comparison; accuracy only, a Linux machine says nothing about speed on a Mac
-    strategy: { fail-fast: false, matrix: { set: [fleurs, sada, uae] } }
+    strategy: { fail-fast: false, matrix: { set: [fleurs, najdi, najdi2, saudi, uae] } }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults: { run: { working-directory: experiments/transcript } }

@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Harith Alammash
 # Fetches public Arabic samples (nothing is stored in the repository) and scores a transcriber.
 import csv, io, json, os, re, shutil, subprocess, sys, tarfile, urllib.parse, urllib.request
-SETS = {"fleurs": ("google/fleurs", "ar_eg", "test"), "sada": ("khaledalganem/sada2022", None, None), "uae": ("UBC-NLP/Casablanca", "UAE", "test")}
+SETS = {"fleurs": ("google/fleurs", "ar_eg", "test"), "najdi": ("Abdalrahmankamel/sada22-najdi", None, None), "najdi2": ("AhmedEladl/sada2022-Najdi-Clean", None, None), "saudi": ("m6011/sada2022", None, None), "uae": ("UBC-NLP/Casablanca", "UAE", "test")}
 def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "bench"}), timeout=60).read()
 def api(p, **q): return json.loads(get(f"https://datasets-server.huggingface.co/{p}?" + urllib.parse.urlencode(q)))
 def wave(raw, wav):
@@ -29,7 +29,7 @@ def fetch(name, n):
     while len(refs) < n and off < 600:
         d = api("rows", dataset=ds, config=cfg, split=split, offset=off, length=50); off += 50
         if off == 50: print({k: (str(v)[:80]) for k, v in d["rows"][0]["row"].items()})
-        for r in d["rows"]:
+        for r in d["rows"][::4]:      # spread over more speakers
             row = r["row"]; a = next((v for v in row.values() if isinstance(v, list) and v and isinstance(v[0], dict) and "src" in v[0]), None)
             t = next((row[k] for k in ("transcription", "ProcessedText", "cleaned_text", "text", "sentence", "GroundTruthText") if row.get(k)), None)
             if not a or not t or len(t.split()) < 5: continue
@@ -58,4 +58,4 @@ def score(name, tsv):
         if shown < 6: print(f"  REF {j['refs'][f]}\n  HYP {h}"); shown += 1
     print(f"RESULT {tsv} words={words} WER={100*err/max(words,1):.1f}% audio={j['seconds']:.0f}s took={took:.0f}s empty={empty}")
 if sys.argv[1] == "fetch": fetch(sys.argv[2], int(sys.argv[3]))
-else: score(sys.argv[2], sys.argv[3])
+elif os.path.exists(f"{sys.argv[2]}/refs.json"): score(sys.argv[2], sys.argv[3])
