@@ -12,7 +12,8 @@ jobs:
     defaults: { run: { working-directory: experiments/transcript } }
     steps:
       - uses: actions/checkout@v4
-      - run: ./build.sh 2>&1 | grep -E 'error|warning: (var|unused)|Compiling|Build' | tail -40; test -f dist/Mayki-Transcript.zip
+      - run: |
+          ./build.sh > build.log 2>&1 || { grep -E 'error' build.log | head -30; exit 1; }
       - run: ./test.sh
       - if: always()
         run: |
