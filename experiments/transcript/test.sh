@@ -59,12 +59,12 @@ want '^translated' "translates to English" 90; shot 6-translated; quit; defaults
 echo "--- the better engine"
 start --better; want '^better ready' "downloads and starts" 240; shot 7-better; quit
 # Changes the first word, twice: it is an everyday word, so one correction alone must not touch it anywhere else.
-fix() { start --file="$out/ar.aiff"; sleep 1; want '^idle' "$1" 60; "$out/tap" 712 164 2; sleep 0.5
-    osascript -e 'tell application "System Events" to keystroke "Zubayr"' -e 'tell application "System Events" to key code 36'; sleep 1; shot "$2"; want "^learned .* > Zubayr active $3" "$4" 5; quit; }
+fix() { start --file="$out/ar.aiff"; sleep 1; want '^idle' "$1" 60; "$out/tap" 690 164 2; sleep 0.5
+    osascript -e 'tell application "System Events" to keystroke "Zubayr"'; sleep 0.5; shot "$2-typing"; osascript -e 'tell application "System Events" to key code 36'; sleep 1; shot "$2"; want "^learned .* > Zubayr active $3" "$4" 5; quit; }
 fix "reads a file with it" 7-corrected false "learns from a correction"
 fix "reads it again" 7-corrected-twice true "is sure after the second one"
 start --file="$out/ar.aiff"; want '^final Zubayr' "and uses it the next time" 60; want '^idle' "ends" 20; shot 7-used
-"$out/tap" 712 164 2; sleep 0.5; osascript -e 'tell application "System Events" to keystroke "Omar"'; sleep 0.5; "$out/tap" 611 568 1; sleep 1; shot 7-copied
+"$out/tap" 690 164 2; sleep 0.5; osascript -e 'tell application "System Events" to keystroke "Omar"'; sleep 0.5; "$out/tap" 614 568 1; sleep 1; shot 7-copied
 pbpaste | grep -q '^Omar' && ok "copying takes in a word that is still being typed" || no "copying takes in a word that is still being typed"; quit; defaults delete $id memory
 start --listen --stop-after 26; want '^better ready' "starts again from the disk" 20; sleep 2
 say -v "$voice" -a "BlackHole 2ch" "$text"; sleep 3; say -v "$voice" -a "BlackHole 2ch" "هذه جملة ثانية بعد سكوت قصير."
