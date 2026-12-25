@@ -1,0 +1,27 @@
+name: Transcript bench
+on:
+  push:
+    branches: [transcript-prototype]
+    paths: ["experiments/transcript/Sources/Engine/**", "experiments/transcript/Sources/Bench/**", "experiments/transcript/bench.py", ".github/workflows/transcript-bench.yml"]
+permissions:
+  contents: read
+jobs:
+  bench:
+    strategy: { fail-fast: false, matrix: { set: [fleurs, sada, uae], engine: [apple, whisper] } }
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults: { run: { working-directory: experiments/transcript } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 bench.py fetch ${{ matrix.set }} 40
+      - if: matrix.engine == 'apple'
+        run: |
+          swift build -c release --product Bench 2>&1 | tail -40
+          .build/release/Bench ar-SA ${{ matrix.set }}/*.wav > apple.tsv; grep -m3 ERROR apple.tsv
+          python3 bench.py score ${{ matrix.set }} apple.tsv
+      - if: matrix.engine == 'whisper'
+        run: |
+          brew install whisper-cpp >/dev/null 2>&1; curl -sLo m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin; ls -l m.bin
+          s=$(date +%s); whisper-cli -m m.bin -l ar -nt -np -otxt ${{ matrix.set }}/*.wav >/dev/null 2>w.log || tail -5 w.log; echo "whisper seconds $(( $(date +%s) - s ))"
+          for f in ${{ matrix.set }}/*.wav; do printf '%s\t0\t%s\n' "$f" "$(tr '\n' ' ' < $f.txt)"; done > whisper.tsv
+          python3 bench.py score ${{ matrix.set }} whisper.tsv
