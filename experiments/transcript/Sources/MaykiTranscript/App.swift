@@ -29,6 +29,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ a: NSApplication) -> Bool { true }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        Model.takeInTyping()
         if model.saved || tracing { return .terminateNow }
         let q = NSAlert(); q.messageText = L("النص لم يُحفظ", "The text is not saved"); q.informativeText = L("إذا أغلقت الآن يُحذف النص.", "If you quit now, the text is gone.")
         q.addButton(withTitle: L("حفظ…", "Save…")); q.addButton(withTitle: L("إغلاق بدون حفظ", "Quit without saving")); q.addButton(withTitle: L("رجوع", "Cancel"))
@@ -163,18 +164,58 @@ struct MainView: View {
     private func main() { model.state == .preparing || model.state == .reading ? model.cancelReading() : model.toggle() }
 }
 
-/// A line of the text that can be corrected in place.
-struct EditableLine: View {
+/// A line of the text that can be corrected in place. AppKit's own text view, because a SwiftUI text field keeps Arabic on the left.
+struct EditableLine: NSViewRepresentable {
     let text: String, rtl: Bool, done: (String) -> Void
-    @State private var draft = ""
-    @FocusState private var typing: Bool
-    var body: some View {
-        TextField("", text: $draft, axis: .vertical).textFieldStyle(.plain).font(.system(size: 15)).lineSpacing(4).lineLimit(1...)
-            .multilineTextAlignment(rtl ? .trailing : .leading)     // a text field on the Mac does not turn "leading" round by itself
-            .frame(maxWidth: .infinity, alignment: .leading).focused($typing)
-            .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
-            .onAppear { draft = text }.onSubmit { done(draft) }
-            .onChange(of: typing) { if !typing { done(draft) } }
+
+    final class Field: NSTextView {
+        override var acceptableDragTypes: [NSPasteboard.PasteboardType] { [] }       // a sound file dropped on a line is still a sound file
+        override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric) }
+        func height(_ width: CGFloat) -> CGFloat {
+            guard let c = textContainer, let l = layoutManager else { return 0 }
+            if c.size.width != width { c.size = NSSize(width: width, height: .greatestFiniteMagnitude) }
+            l.ensureLayout(for: c); return ceil(l.usedRect(for: c).height)
+        }
+    }
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var line: EditableLine
+        init(_ l: EditableLine) { line = l }
+        func textDidChange(_ n: Notification) { (n.object as? NSView)?.invalidateIntrinsicContentSize() }
+        func textDidEndEditing(_ n: Notification) { if let v = n.object as? NSTextView { line.done(v.string) } }
+        func textView(_ v: NSTextView, doCommandBy command: Selector) -> Bool {
+            switch command {
+            case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)): break
+            case #selector(NSResponder.cancelOperation(_:)): v.string = line.text
+            default: return false
+            }
+            v.window?.makeFirstResponder(nil); return true
+        }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeNSView(context: Context) -> Field {
+        let v = Field(usingTextLayoutManager: false)
+        v.isRichText = false; v.importsGraphics = false; v.allowsUndo = true; v.drawsBackground = false
+        v.isVerticallyResizable = false; v.isHorizontallyResizable = false
+        v.textContainerInset = .zero; v.textContainer?.lineFragmentPadding = 0; v.textContainer?.widthTracksTextView = true
+        // Nothing may change a word by itself here: the app learns from every change.
+        v.isAutomaticSpellingCorrectionEnabled = false; v.isAutomaticTextReplacementEnabled = false; v.isAutomaticTextCompletionEnabled = false
+        v.isAutomaticQuoteSubstitutionEnabled = false; v.isAutomaticDashSubstitutionEnabled = false; v.isContinuousSpellCheckingEnabled = false
+        v.string = text; dress(v); v.delegate = context.coordinator
+        return v
+    }
+    func updateNSView(_ v: Field, context: Context) {
+        let turned = context.coordinator.line.rtl != rtl
+        context.coordinator.line = self; if turned { dress(v) }
+    }
+    func sizeThatFits(_ p: ProposedViewSize, nsView v: Field, context: Context) -> CGSize? {
+        let w = min(max(p.width ?? 400, 1), 4000); return CGSize(width: w, height: v.height(w))
+    }
+    private func dress(_ v: NSTextView) {
+        let s = NSMutableParagraphStyle()
+        s.lineSpacing = 4; s.baseWritingDirection = rtl ? .rightToLeft : .leftToRight; s.alignment = rtl ? .right : .left
+        let look: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 15), .foregroundColor: NSColor.labelColor, .paragraphStyle: s]
+        v.defaultParagraphStyle = s; v.typingAttributes = look
+        v.textStorage?.setAttributes(look, range: NSRange(location: 0, length: v.textStorage?.length ?? 0))
     }
 }
 

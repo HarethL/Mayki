@@ -239,9 +239,11 @@ struct Line: Identifiable { let id: Int; var text: String; var translated: Strin
     // MARK: text
     var text: String { lines.map { l in l.text + (translate && l.translated != nil ? "\n" + l.translated! : "") }.joined(separator: "\n") }
     func clear() { lines = []; saved = true; justLearned = nil }
-    func copy() { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) }
+    /// Takes in a correction that is still being typed.
+    static func takeInTyping() { NSApp.windows.forEach { if $0.firstResponder is EditableLine.Field { $0.makeFirstResponder(nil) } } }
+    func copy() { Model.takeInTyping(); NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string) }
     @discardableResult func save() -> Bool {
-        NSApp.keyWindow?.makeFirstResponder(nil)                 // takes in a correction that is still being typed
+        Model.takeInTyping()
         let p = NSSavePanel(); p.allowedContentTypes = [.plainText]
         let d = DateFormatter(); d.locale = Locale(identifier: "en_US_POSIX"); d.dateFormat = "yyyy-MM-dd HH.mm"
         p.nameFieldStringValue = "Mayki \(d.string(from: Date())).txt"
