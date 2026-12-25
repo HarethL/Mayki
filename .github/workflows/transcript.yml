@@ -45,22 +45,20 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: experiments/transcript }
       - run: |
-          tar xzf dist.tgz; for s in fleurs najdi najdi2 saudi uae; do python3 bench.py fetch $s 40 || continue; dist/Bench ar-SA $s/*.wav > a.tsv; grep -m3 ERROR a.tsv; python3 bench.py score $s a.tsv; done
-  whisper:                       # the comparison; accuracy only, a Linux machine says nothing about speed on a Mac
-    strategy: { fail-fast: false, matrix: { set: [fleurs, najdi, najdi2, saudi, uae] } }
+          tar xzf dist.tgz; for s in fleurs najdi uae; do python3 bench.py fetch $s 40 || continue; dist/Bench ar-SA $s/*.wav > a.tsv; grep -m3 ERROR a.tsv || true; python3 bench.py score $s a.tsv; done
+  compare:                       # accuracy only: a Linux machine says nothing about speed on a Mac
+    strategy: { fail-fast: false, matrix: { set: [najdi, uae], engine: [cohere-nano, cohere-2b, whisper-turbo] } }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults: { run: { working-directory: experiments/transcript } }
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get install -y ffmpeg >/dev/null 2>&1; python3 bench.py fetch ${{ matrix.set }} 40
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - run: |
-          pip install -q pywhispercpp; curl -sLo m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
-          python3 - ${{ matrix.set }} <<'E' > w.tsv 2>w.log || tail -5 w.log
-          import glob, sys, time
-          from pywhispercpp.model import Model
-          m = Model("m.bin", language="ar", n_threads=4, print_progress=False, print_realtime=False)
-          for f in sorted(glob.glob(sys.argv[1] + "/*.wav")):
-              s = time.time(); t = " ".join(x.text for x in m.transcribe(f)).replace("\n", " "); print(f, time.time() - s, t, sep="\t", flush=True)
-          E
-          python3 bench.py score ${{ matrix.set }} w.tsv
+          sudo apt-get install -y ffmpeg >/dev/null 2>&1; python3 bench.py fetch ${{ matrix.set }} 40
+          case ${{ matrix.engine }} in cohere*) pip install -q "mlx[cpu]" git+https://github.com/Blaizzy/mlx-audio;; *) pip install -q faster-whisper;; esac
+          curl -s "https://huggingface.co/api/models?search=cohere-transcribe-2.0&limit=60" | python3 -c "import sys,json;[print('MODEL',d['id'],d.get('gated')) for d in json.load(sys.stdin)]"
+      - run: |
+          timeout 1200 python3 compare.py ${{ matrix.engine }} ${{ matrix.set }} > w.tsv 2>w.log || tail -15 w.log
+          echo "lines $(wc -l < w.tsv)"; python3 bench.py score ${{ matrix.set }} w.tsv

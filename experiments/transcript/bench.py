@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Harith Alammash
 # Fetches public Arabic samples (nothing is stored in the repository) and scores a transcriber.
 import csv, io, json, os, re, shutil, subprocess, sys, tarfile, urllib.parse, urllib.request
-SETS = {"fleurs": ("google/fleurs", "ar_eg", "test"), "najdi": ("Abdalrahmankamel/sada22-najdi", None, None), "najdi2": ("AhmedEladl/sada2022-Najdi-Clean", None, None), "saudi": ("m6011/sada2022", None, None), "uae": ("UBC-NLP/Casablanca", "UAE", "test")}
+SETS = {"fleurs": ("google/fleurs", "ar_eg", "test"), "najdi": ("Abdalrahmankamel/sada22-najdi", None, None), "uae": ("UBC-NLP/Casablanca", "UAE", "test")}
 def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "bench"}), timeout=60).read()
 def api(p, **q): return json.loads(get(f"https://datasets-server.huggingface.co/{p}?" + urllib.parse.urlencode(q)))
 def wave(raw, wav):
