@@ -1,10 +1,26 @@
 # Copyright (c) 2026 Harith Alammash
 # Fetches public Arabic samples (nothing is stored in the repository) and scores a transcriber.
-import json, os, re, subprocess, sys, urllib.parse, urllib.request
+import csv, io, json, os, re, shutil, subprocess, sys, tarfile, urllib.parse, urllib.request
 SETS = {"fleurs": ("google/fleurs", "ar_eg", "test"), "sada": ("khaledalganem/sada2022", None, None), "uae": ("UBC-NLP/Casablanca", "UAE", "test")}
 def get(u): return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "bench"}), timeout=60).read()
 def api(p, **q): return json.loads(get(f"https://datasets-server.huggingface.co/{p}?" + urllib.parse.urlencode(q)))
+def wave(raw, wav):
+    c = ["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", raw, wav] if shutil.which("afconvert") else ["ffmpeg", "-v", "error", "-y", "-i", raw, "-ar", "16000", "-ac", "1", wav]
+    return subprocess.run(c).returncode == 0
+def fleurs(n):
+    base = "https://huggingface.co/datasets/google/fleurs/resolve/main/data/ar_eg/"; os.makedirs("fleurs", exist_ok=True)
+    text = {r[1]: r[2] for r in csv.reader(io.StringIO(get(base + "test.tsv").decode()), delimiter="\t", quoting=csv.QUOTE_NONE)}
+    refs, seconds = {}, 0
+    tar = tarfile.open(fileobj=io.BytesIO(get(base + "audio/test.tar.gz")))
+    for m in tar:
+        t = text.get(os.path.basename(m.name))
+        if not m.isfile() or not t: continue
+        i = len(refs); open(f"fleurs/{i}.raw", "wb").write(tar.extractfile(m).read()); wav = f"fleurs/{i:03}.wav"
+        if wave(f"fleurs/{i}.raw", wav): refs[wav] = t; seconds += os.path.getsize(wav) / 32000
+        if len(refs) >= n: break
+    json.dump({"refs": refs, "seconds": seconds}, open("fleurs/refs.json", "w"), ensure_ascii=False); print("fleurs", len(refs), "clips", round(seconds), "s")
 def fetch(name, n):
+    if name == "fleurs": return fleurs(n)
     ds, cfg, split = SETS[name]; os.makedirs(name, exist_ok=True)
     s = api("splits", dataset=ds)["splits"]
     if not cfg: pick = next((x for x in s if x["split"] == "test"), s[-1]); cfg, split = pick["config"], pick["split"]
@@ -19,7 +35,7 @@ def fetch(name, n):
             if not a or not t or len(t.split()) < 5: continue
             i = len(refs); raw = f"{name}/{i}.raw"; open(raw, "wb").write(get(a[0]["src"]))
             wav = f"{name}/{i:03}.wav"
-            if subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", raw, wav]).returncode: continue
+            if not wave(raw, wav): continue
             seconds += os.path.getsize(wav) / 32000; refs[wav] = t
             if len(refs) >= n: break
     json.dump({"refs": refs, "seconds": seconds}, open(f"{name}/refs.json", "w"), ensure_ascii=False); print(name, len(refs), "clips", round(seconds), "s")

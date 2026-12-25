@@ -1,0 +1,58 @@
+name: Transcript
+on:
+  push:
+    branches: [transcript-prototype]
+    paths: ["experiments/transcript/**", ".github/workflows/transcript.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: transcript
+  cancel-in-progress: true
+jobs:
+  build:                         # cross-built on Intel: the Apple silicon machines have a long queue
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    defaults: { run: { working-directory: experiments/transcript } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ./build.sh > build.log 2>&1 || { grep -E 'error' build.log | head -30; tail -5 build.log; exit 1; }
+          swift build -c release --arch arm64 --product Bench > b.log 2>&1 || { grep error b.log; exit 1; }
+          cp "$(swift build -c release --arch arm64 --show-bin-path)/Bench" dist/; tar czf dist.tgz dist
+          echo "BEGIN Mayki-Transcript.zip"; base64 -i dist/Mayki-Transcript.zip -b 20000; echo END
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: experiments/transcript/dist.tgz }
+  test:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults: { run: { working-directory: experiments/transcript } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: experiments/transcript }
+      - run: tar xzf dist.tgz && ./test.sh
+      - if: always()
+        run: |
+          cd dist; for f in test/*.png; do sips -Z 1400 -s format jpeg -s formatOptions 60 $f --out ${f%.png}.jpg >/dev/null; echo "BEGIN $f"; base64 -i ${f%.png}.jpg -b 20000; echo END; done
+      - if: always()
+        run: |
+          for s in fleurs sada uae; do python3 bench.py fetch $s 40 || continue; dist/Bench ar-SA $s/*.wav > a.tsv; grep -m3 ERROR a.tsv; python3 bench.py score $s a.tsv; done
+  whisper:                       # the comparison; accuracy only, a Linux machine says nothing about speed on a Mac
+    strategy: { fail-fast: false, matrix: { set: [fleurs, sada, uae] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: experiments/transcript } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y ffmpeg >/dev/null 2>&1; python3 bench.py fetch ${{ matrix.set }} 40
+      - run: |
+          pip install -q pywhispercpp; curl -sLo m.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin
+          python3 - ${{ matrix.set }} <<'E' > w.tsv 2>w.log || tail -5 w.log
+          import glob, sys, time
+          from pywhispercpp.model import Model
+          m = Model("m.bin", language="ar", n_threads=4, print_progress=False, print_realtime=False)
+          for f in sorted(glob.glob(sys.argv[1] + "/*.wav")):
+              s = time.time(); t = " ".join(x.text for x in m.transcribe(f)).replace("\n", " "); print(f, time.time() - s, t, sep="\t", flush=True)
+          E
+          python3 bench.py score ${{ matrix.set }} w.tsv
