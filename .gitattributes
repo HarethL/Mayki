@@ -2,3 +2,5 @@
 *.png binary
 *.ico binary
 *.bmp binary
+*.exe binary
+*.zip binary

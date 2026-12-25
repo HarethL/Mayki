@@ -9,7 +9,7 @@
 يوريك المايك على شاشتك في أي تطبيق اجتماعات: أخضر مفتوح، وأحمر مقفل.<br>
 وإذا تحمست وتكلمت والمايك مقفل، ينبهك.
 
-[التحميل](https://github.com/HarethL/Mayki/releases) · [English](README.md) · [بلّغ عن مشكلة](https://github.com/HarethL/Mayki/issues)
+[التحميل](#التثبيت) · [English](README.md) · [بلّغ عن مشكلة](https://github.com/HarethL/Mayki/issues)
 
 </div>
 
@@ -17,8 +17,8 @@
 
 | النظام | الحالة | التحميل |
 |---|---|---|
-| **ويندوز 10 و11** | نسخة تجريبية | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/MaykiSetup.exe) |
-| **ماك، macOS 14 أو أحدث** | نسخة تجريبية | [`Mayki-mac.zip`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/Mayki-mac.zip) |
+| **ويندوز 10 و11** | نسخة تجريبية | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe) |
+| **ماك، macOS 14 أو أحدث** | نسخة تجريبية | [`Mayki-mac.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-mac.zip) |
 
 > **هذه نسخة تجريبية.** اختُبرت باختبارات آلية وفي بيئة تحاكي ويندوز، وعلى أجهزة ماك للاختبار من GitHub مع تطبيق اجتماعات تجريبي، ولم تُؤكَّد بعد في اجتماع حقيقي على تيمز أو زوم أو المتصفح. إذا كان اللون أو زر الكتم غير صحيح في تطبيقك، [افتح بلاغًا](https://github.com/HarethL/Mayki/issues).
 
@@ -49,14 +49,14 @@
 
 ### ويندوز
 
-1. [حمّل `MaykiSetup.exe`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/MaykiSetup.exe).
+1. [حمّل `MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe).
 2. شغّله. يثبَّت لحسابك فقط، ولا يطلب صلاحيات مدير أبدًا.
 
-**المثبّت غير موقّع رقميًا حتى الآن**، فقد يحذرك ويندوز من ناشر غير معروف. تجد بصمة SHA-256 لكل ملف في صفحة إصداره. وقد تمنع شركتك البرامج غير الموقّعة على أجهزتها، وهذا قرارها فاسألها.
+**المثبّت غير موقّع رقميًا حتى الآن**، فقد يحذرك ويندوز من ناشر غير معروف. تجد بصمة SHA-256 لكل ملف في [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt). وقد تمنع شركتك البرامج غير الموقّعة على أجهزتها، وهذا قرارها فاسألها.
 
 ### ماك
 
-1. [حمّل `Mayki-mac.zip`](https://github.com/HarethL/Mayki/releases/download/v0.8.0/Mayki-mac.zip) وافتحه. يعمل على معالجات Apple وIntel.
+1. [حمّل `Mayki-mac.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-mac.zip) وافتحه. يعمل على معالجات Apple وIntel.
 2. ضع `Mayki` في مجلد `Applications` داخل مجلدك الشخصي، وأنشئه إذا لم يكن موجودًا. هذا لا يحتاج صلاحيات مسؤول.
 3. افتحه. **مايكي غير موثّق من أبل حتى الآن**، فسيوقفه الماك أول مرة. افتح إعدادات النظام، ثم الخصوصية والأمن، واضغط **فتح على أي حال**. قد يطلب الماك هنا موافقة مسؤول. وعلى جهاز العمل اسأل شركتك أولًا.
 
