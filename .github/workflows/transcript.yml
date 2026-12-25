@@ -6,22 +6,34 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: transcript-app
+  group: transcript-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   build:                         # cross-built on Intel: the Apple silicon machines have a long queue
     runs-on: macos-26-intel
-    timeout-minutes: 40
+    timeout-minutes: 90
     defaults: { run: { working-directory: experiments/transcript } }
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          xcodebuild -downloadComponent MetalToolchain > metal.log 2>&1 || tail -3 metal.log
-          swift run --build-path .checks Checks > c.log 2>&1 || { grep -E "error|FAIL" c.log; exit 1; }; grep -E "ok  |PASS" c.log
-          ./build.sh > build.log 2>&1 || { grep -E 'error' build.log | head -30; tail -5 build.log; exit 1; }
-          swift build -c release --arch arm64 --product Bench > b.log 2>&1 || { grep error b.log; exit 1; }
-          cp "$(swift build -c release --arch arm64 --show-bin-path)/"{Bench,mlx.metallib} dist/; tar czf dist.tgz dist
-          echo "BEGIN Mayki-Transcript.zip"; base64 -i dist/Mayki-Transcript.zip -b 20000; echo END
+      - uses: actions/cache/restore@v4
+        with: { path: experiments/transcript/.build, key: "transcript-${{ hashFiles('experiments/transcript/Package.swift') }}-${{ github.sha }}", restore-keys: "transcript-${{ hashFiles('experiments/transcript/Package.swift') }}-" }
+      - name: Metal toolchain
+        run: xcodebuild -downloadComponent MetalToolchain > metal.log 2>&1 || tail -3 metal.log
+      - name: Packages
+        run: swift package resolve > r.log 2>&1 || { tail -5 r.log; exit 1; }
+      - name: Logic checks
+        run: |
+          swiftc -parse-as-library -emit-module -emit-library -static -module-name Words Sources/Words/*.swift -o libWords.a
+          swiftc -I . -L . -lWords Sources/Checks/main.swift -o checks && ./checks
+      - name: Compile
+        run: swift build -c release --arch arm64 --product Bench > b.log 2>&1 || { grep -E 'error' b.log | sort -u | head -30; tail -5 b.log; exit 1; }
+      - name: App
+        run: |
+          ./build.sh > build.log 2>&1 || { grep -E 'error' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          cp "$(swift build -c release --arch arm64 --show-bin-path)/"{Bench,mlx.metallib} dist/; tar czf dist.tgz dist; ls -l dist
+      - if: always()
+        uses: actions/cache/save@v4
+        with: { path: experiments/transcript/.build, key: "transcript-${{ hashFiles('experiments/transcript/Package.swift') }}-${{ github.sha }}" }
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: experiments/transcript/dist.tgz }
   test:
