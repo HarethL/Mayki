@@ -15,7 +15,7 @@ And when you give a great speech to nobody, it tells you that you are muted.
 
 | | Status | Download |
 |---|---|---|
-| **Windows 10 and 11** | Beta | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe) |
+| **Windows 10 and 11** | Beta | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe)<br>[`Mayki-windows.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-windows.zip), no install |
 | **Mac, macOS 14 or later** | Beta | [`Mayki-mac.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-mac.zip) |
 
 > [!IMPORTANT]
@@ -51,7 +51,9 @@ The first time it opens, Mayki shows you around in a few short steps. You can sk
 1. [Download `MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe).
 2. Run it. It installs for your account only and never asks for administrator rights.
 
-**The installer is not signed yet**, so Windows SmartScreen may warn about an unknown publisher. The SHA-256 of each file is in [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt). On a computer managed by your company, unsigned programs may be blocked; that is your company's decision, so ask them.
+**Without installing:** [download `Mayki-windows.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-windows.zip), choose **Extract All**, keep the folder somewhere permanent, and run `Mayki.exe`. It is the same program. It doesn't start with Windows until you turn that on in the options. To remove it, turn that off, quit Mayki, then delete the folder and `%APPDATA%\Mayki`.
+
+**Neither Windows file is signed yet**, so Windows SmartScreen may warn about an unknown publisher. The SHA-256 of each file is in [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt). On a computer managed by your company, unsigned programs may be blocked; that is your company's decision, so ask them.
 
 ### Mac
 

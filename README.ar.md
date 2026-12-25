@@ -17,7 +17,7 @@
 
 | النظام | الحالة | التحميل |
 |---|---|---|
-| **ويندوز 10 و11** | نسخة تجريبية | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe) |
+| **ويندوز 10 و11** | نسخة تجريبية | [`MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe)<br>[`Mayki-windows.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-windows.zip) بدون تثبيت |
 | **ماك، macOS 14 أو أحدث** | نسخة تجريبية | [`Mayki-mac.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-mac.zip) |
 
 > **هذه نسخة تجريبية.** اختُبرت باختبارات آلية وفي بيئة تحاكي ويندوز، وعلى أجهزة ماك للاختبار من GitHub مع تطبيق اجتماعات تجريبي، ولم تُؤكَّد بعد في اجتماع حقيقي على تيمز أو زوم أو المتصفح. إذا كان اللون أو زر الكتم غير صحيح في تطبيقك، [افتح بلاغًا](https://github.com/HarethL/Mayki/issues).
@@ -52,7 +52,9 @@
 1. [حمّل `MaykiSetup.exe`](https://github.com/HarethL/Mayki/raw/main/downloads/MaykiSetup.exe).
 2. شغّله. يثبَّت لحسابك فقط، ولا يطلب صلاحيات مدير أبدًا.
 
-**المثبّت غير موقّع رقميًا حتى الآن**، فقد يحذرك ويندوز من ناشر غير معروف. تجد بصمة SHA-256 لكل ملف في [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt). وقد تمنع شركتك البرامج غير الموقّعة على أجهزتها، وهذا قرارها فاسألها.
+**بدون تثبيت:** [حمّل `Mayki-windows.zip`](https://github.com/HarethL/Mayki/raw/main/downloads/Mayki-windows.zip)، وفك الضغط عنه، وضع المجلد في مكان ثابت، ثم شغّل `Mayki.exe`. هو البرنامج نفسه، ولا يشتغل مع بداية ويندوز إلا إذا فعّلت ذلك من الخيارات. ولإزالته أوقف هذا الخيار وأغلق مايكي، ثم احذف المجلد و`%APPDATA%\Mayki`.
+
+**ملفات ويندوز غير موقّعة رقميًا حتى الآن**، فقد يحذرك ويندوز من ناشر غير معروف. تجد بصمة SHA-256 لكل ملف في [`SHA256SUMS.txt`](downloads/SHA256SUMS.txt). وقد تمنع شركتك البرامج غير الموقّعة على أجهزتها، وهذا قرارها فاسألها.
 
 ### ماك
 
