@@ -17,7 +17,11 @@ public final class Engine {
     private var format: AVAudioFormat?
     private var converter: AVAudioConverter?
 
-    public init(locale: Locale) {
+    private let hints: [String]
+
+    /// `hints` are words to expect, such as names that the person corrected before.
+    public init(locale: Locale, hints: [String] = []) {
+        self.hints = hints
         transcriber = DictationTranscriber(locale: locale, contentHints: [], transcriptionOptions: [.punctuation],
                                            reportingOptions: [.volatileResults], attributeOptions: [])
         analyzer = SpeechAnalyzer(modules: [transcriber])
@@ -35,6 +39,10 @@ public final class Engine {
         }
         format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
         if format == nil { throw EngineError.noFormat }
+        if !hints.isEmpty {
+            let context = AnalysisContext(); context.contextualStrings[.general] = hints
+            try await analyzer.setContext(context)
+        }
         try await analyzer.prepareToAnalyze(in: format)
     }
 
@@ -71,15 +79,11 @@ public final class Engine {
     }
 
     public func feed(file: URL) throws {
-        let f = try AVAudioFile(forReading: file)
-        while f.framePosition < f.length {
-            if Task.isCancelled { return }
-            guard let b = AVAudioPCMBuffer(pcmFormat: f.processingFormat, frameCapacity: 8192) else { throw EngineError.badAudio }
-            try f.read(into: b)
-            if b.frameLength == 0 { break }
-            try feed(b)
-        }
+        try Sound.read(file) { try feed($0) }
     }
+
+    /// Settles what was said so far, at a pause, and keeps listening.
+    public func settle() async throws { try await analyzer.finalize(through: nil) }
 
     /// Lets the last words come out, then ends `pieces`.
     public func finish() async throws { feedInput.finish(); try await analyzer.finalizeAndFinishThroughEndOfInput() }

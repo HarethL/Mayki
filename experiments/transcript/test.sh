@@ -13,8 +13,8 @@ say -v "$voice" -o "$out/ar.aiff" "$text" || no "no Arabic voice"
 
 ( brew install --cask blackhole-2ch >/dev/null 2>&1; sudo killall coreaudiod ) & brew=$!
 
-start --file "$out/ar.aiff"; want '^final .*(المشروع|الاجتماع)' "a file becomes Arabic text" 120; want '^idle' "the file ends"; shot 1-file; quit
-start --file "$out/ar.aiff" -AppleLanguages '(ar)' -AppleLocale ar_SA; want '^idle' "Arabic interface"; shot 2-arabic; quit
+start --file="$out/ar.aiff"; want '^final .*(المشروع|الاجتماع)' "a file becomes Arabic text" 120; want '^idle' "the file ends"; shot 1-file; quit
+start --file="$out/ar.aiff" -AppleLanguages '(ar)' -AppleLocale ar_SA; want '^idle' "Arabic interface"; shot 2-arabic; quit
 
 echo "--- live, from a virtual mic"
 wait $brew; sleep 4
@@ -38,11 +38,46 @@ say -v "$voice" -a "BlackHole 2ch" "$text"; want '^partial' "text shows while ta
 lsof -nP -a -i -p "$(pgrep -x MaykiTranscript)" | tail -n +2 | tee "$out/net.txt"; [ -s "$out/net.txt" ] && no "opens a connection" || ok "no connection while listening"
 sleep 4; say -v "$voice" -a "BlackHole 2ch" "هذه جملة ثانية بعد سكوت قصير."
 want '^idle' "stops" 40; grep -q '^final .*\(المشروع\|الاجتماع\)' "$log" && ok "live Arabic text" || no "live Arabic text"
+[ "$(grep -c '^final' "$log")" -ge 2 ] && ok "a pause ends a line" || no "a pause ends a line"
 grep -q '^final .*\(جملة\|سكوت\)' "$log" && ok "keeps listening after a pause" || no "keeps listening after a pause"; quit
 
 echo "--- translation"
-start --file "$out/ar.aiff" --translate; sleep 12; shot 4-translate-ask
-osascript -e 'tell application "System Events" to tell process "MaykiTranscript" to get name of every button of every sheet of every window' 2>&1
-osascript -e 'tell application "System Events" to tell process "MaykiTranscript" to get entire contents of window 1' 2>&1 | tr ',' '\n' | grep -iE 'button|sheet' | head -20
-want '^translated' "translates to English" 20; shot 5-translated; quit
+start --file="$out/ar.aiff" --translate; sleep 8; shot 4-translate-ask
+cat > "$out/press.applescript" <<'A'
+on run {names}
+  set told to ""
+  tell application "System Events"
+    repeat with p in (every process whose background only is false)
+      repeat with w in windows of p
+        try
+          repeat with e in (entire contents of w)
+            try
+              if role of e is "AXButton" then
+                set n to (name of e) as text
+                set told to told & (name of p) & ": " & n & linefeed
+                if names contains ("|" & n & "|") then
+                  click e
+                  return told & "PRESSED " & n
+                end if
+              end if
+            end try
+          end repeat
+        end try
+      end repeat
+    end repeat
+  end tell
+  return told
+end run
+A
+osascript "$out/press.applescript" "|Download|Continue|Translate|"; sleep 3; shot 5-translate-pressed; osascript "$out/press.applescript" "|Done|"
+want '^translated' "translates to English" 90; shot 6-translated; quit
+
+echo "--- the better engine"
+start --better; want '^better ready' "downloads and starts" 240; shot 7-better; quit
+start --file="$out/ar.aiff"; sleep 1; want '^idle' "reads a file with it" 60; quit
+start --listen --stop-after 26; want '^better ready' "starts again from the disk" 20; sleep 2
+say -v "$voice" -a "BlackHole 2ch" "$text"; sleep 3; say -v "$voice" -a "BlackHole 2ch" "هذه جملة ثانية بعد سكوت قصير."
+want '^idle' "stops" 40; shot 8-better-live; [ "$(grep -c '^sentence' "$log")" -ge 2 ] && ok "cuts at the pause" || no "cuts at the pause"
+grep -q '^final .*\(المشروع\|الاجتماع\)' "$log" && ok "live text from it" || no "live text from it"
+grep -q '^final .*\(جملة\|سكوت\)' "$log" && ok "and after the pause" || no "and after the pause"; quit
 [ $bad = 0 ] && echo "ALL PASSED" || { echo "$bad FAILED"; exit 1; }

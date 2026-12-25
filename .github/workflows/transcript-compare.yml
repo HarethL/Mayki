@@ -1,0 +1,24 @@
+name: Transcript compare
+on:
+  push:
+    branches: [transcript-prototype]
+    paths: ["experiments/transcript/compare.py", ".github/workflows/transcript-compare.yml"]
+permissions:
+  contents: read
+jobs:
+  compare:                       # accuracy only: a Linux machine says nothing about speed on a Mac
+    strategy: { fail-fast: false, matrix: { set: [najdi, uae], engine: [whisper-turbo] } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: experiments/transcript } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get install -y ffmpeg >/dev/null 2>&1; python3 bench.py fetch ${{ matrix.set }} 40
+          case ${{ matrix.engine }} in cohere*) pip install -q "mlx[cpu]" git+https://github.com/Blaizzy/mlx-audio;; *) pip install -q faster-whisper "av<15";; esac
+          curl -s "https://huggingface.co/api/models?search=cohere-transcribe-2.0&limit=60" | python3 -c "import sys,json;[print('MODEL',d['id'],d.get('gated')) for d in json.load(sys.stdin)]"
+      - run: |
+          timeout 1200 python3 compare.py ${{ matrix.engine }} ${{ matrix.set }} > w.tsv 2>w.log || tail -15 w.log
+          echo "lines $(wc -l < w.tsv)"; python3 bench.py score ${{ matrix.set }} w.tsv

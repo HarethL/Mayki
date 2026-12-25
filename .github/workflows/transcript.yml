@@ -2,23 +2,25 @@ name: Transcript
 on:
   push:
     branches: [transcript-prototype]
-    paths: ["experiments/transcript/**", ".github/workflows/transcript.yml"]
+    paths: ["experiments/transcript/**", "!experiments/transcript/compare.py", ".github/workflows/transcript.yml"]
 permissions:
   contents: read
 concurrency:
-  group: transcript
+  group: transcript-app
   cancel-in-progress: true
 jobs:
   build:                         # cross-built on Intel: the Apple silicon machines have a long queue
     runs-on: macos-26-intel
-    timeout-minutes: 15
+    timeout-minutes: 40
     defaults: { run: { working-directory: experiments/transcript } }
     steps:
       - uses: actions/checkout@v4
       - run: |
+          xcodebuild -downloadComponent MetalToolchain > metal.log 2>&1 || tail -3 metal.log
+          swift run --build-path .checks Checks > c.log 2>&1 || { grep -E "error|FAIL" c.log; exit 1; }; grep -E "ok  |PASS" c.log
           ./build.sh > build.log 2>&1 || { grep -E 'error' build.log | head -30; tail -5 build.log; exit 1; }
           swift build -c release --arch arm64 --product Bench > b.log 2>&1 || { grep error b.log; exit 1; }
-          cp "$(swift build -c release --arch arm64 --show-bin-path)/Bench" dist/; tar czf dist.tgz dist
+          cp "$(swift build -c release --arch arm64 --show-bin-path)/"{Bench,mlx.metallib} dist/; tar czf dist.tgz dist
           echo "BEGIN Mayki-Transcript.zip"; base64 -i dist/Mayki-Transcript.zip -b 20000; echo END
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: experiments/transcript/dist.tgz }
@@ -45,20 +47,4 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: experiments/transcript }
       - run: |
-          tar xzf dist.tgz; for s in fleurs najdi uae; do python3 bench.py fetch $s 40 || continue; dist/Bench ar-SA $s/*.wav > a.tsv; grep -m3 ERROR a.tsv || true; python3 bench.py score $s a.tsv; done
-  compare:                       # accuracy only: a Linux machine says nothing about speed on a Mac
-    strategy: { fail-fast: false, matrix: { set: [najdi, uae], engine: [cohere-nano, cohere-2b, whisper-turbo] } }
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    defaults: { run: { working-directory: experiments/transcript } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: |
-          sudo apt-get install -y ffmpeg >/dev/null 2>&1; python3 bench.py fetch ${{ matrix.set }} 40
-          case ${{ matrix.engine }} in cohere*) pip install -q "mlx[cpu]" git+https://github.com/Blaizzy/mlx-audio;; *) pip install -q faster-whisper;; esac
-          curl -s "https://huggingface.co/api/models?search=cohere-transcribe-2.0&limit=60" | python3 -c "import sys,json;[print('MODEL',d['id'],d.get('gated')) for d in json.load(sys.stdin)]"
-      - run: |
-          timeout 1200 python3 compare.py ${{ matrix.engine }} ${{ matrix.set }} > w.tsv 2>w.log || tail -15 w.log
-          echo "lines $(wc -l < w.tsv)"; python3 bench.py score ${{ matrix.set }} w.tsv
+          tar xzf dist.tgz; for s in fleurs najdi uae; do python3 bench.py fetch $s 40 || continue; for e in apple nano full; do dist/Bench $e ar-SA $s/*.wav > $e.tsv; grep -m3 ERROR $e.tsv || true; python3 bench.py score $s $e.tsv; done; done
